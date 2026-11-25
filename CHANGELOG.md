@@ -9,6 +9,7 @@ Bug fixes:
 
 Compatibility:
 
+* Fix `Time.utc`, `Time.local`, `Time#round`, `#floor`, `#ceil` and `#iso8601` to convert their Integer arguments with `#to_int` (#4607, @taxor03).
 
 Performance:
 
