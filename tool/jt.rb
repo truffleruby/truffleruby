@@ -2631,7 +2631,9 @@ module Commands
 
     FileUtils.mkdir_p('release')
     archive = "release/platform-dependent-layouts-#{mx_platform}.tar.gz"
-    mx 'archive-pd-layouts', archive
+    # Without --only, mx also requires output directories for layouts RUBY_POM doesn't depend on.
+    layouts = %w[TRUFFLERUBY_RESOURCES_PLATFORM_SPECIFIC truffle:TRUFFLE_NFI_RESOURCES truffle:TRUFFLE_ATTACH_RESOURCES]
+    mx 'archive-pd-layouts', "--only=#{layouts.join(',')}", archive
     sh 'tar', 'tvf', archive
   end
 
