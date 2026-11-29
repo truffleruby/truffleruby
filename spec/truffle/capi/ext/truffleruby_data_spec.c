@@ -134,6 +134,61 @@ static VALUE tree_freed_children(VALUE self) {
   return LONG2NUM(freed_children);
 }
 
+/* VALUEs referenced only from this struct. Each insertion changes the order the mark function marks
+ * them in, like it does for a sorted container (e.g., the rbtree gem). */
+#define VALUE_STORE_CAPACITY 8
+
+typedef struct value_store {
+  VALUE values[VALUE_STORE_CAPACITY];
+  long length;
+} value_store;
+
+static void value_store_mark(void *data) {
+  value_store *store = data;
+
+  for (long i = 0; i < store->length; i++) {
+    rb_gc_mark(store->values[i]);
+
+    /* TruffleRuby runs mark functions when a C call exits, so a GC can happen in the middle of one.
+     * This is where it would collect a value that isn't kept alive until the function marks it. */
+    if (i == 0) {
+      rb_gc();
+    }
+  }
+}
+
+static const rb_data_type_t value_store_type = {
+  "CApiTruffleRubyDataSpecs::ValueStore",
+  { value_store_mark, RUBY_DEFAULT_FREE, },
+};
+
+static VALUE value_store_alloc(VALUE klass) {
+  value_store *store;
+
+  return TypedData_Make_Struct(klass, value_store, &value_store_type, store);
+}
+
+static VALUE value_store_unshift(VALUE self, VALUE string) {
+  value_store *store = RTYPEDDATA_DATA(self);
+  VALUE copy = rb_str_dup(string);
+
+  if (store->length == VALUE_STORE_CAPACITY) {
+    rb_raise(rb_eIndexError, "the value store is full");
+  }
+
+  memmove(store->values + 1, store->values, store->length * sizeof(VALUE));
+  store->values[0] = copy;
+  store->length++;
+
+  return self;
+}
+
+static VALUE value_store_values(VALUE self) {
+  value_store *store = RTYPEDDATA_DATA(self);
+
+  return rb_ary_new_from_values(store->length, store->values);
+}
+
 void Init_truffleruby_data_spec(void) {
   VALUE cls = rb_define_class("CApiTruffleRubyDataSpecs", rb_cObject);
   rb_define_const(cls, "TREE_CHILDREN", INT2NUM(TREE_CHILDREN));
@@ -144,6 +199,11 @@ void Init_truffleruby_data_spec(void) {
   VALUE tree_node_class = rb_define_class_under(cls, "TreeNode", rb_cObject);
   rb_undef_alloc_func(tree_node_class);
   rb_define_method(tree_node_class, "children", tree_node_children, 0);
+
+  VALUE value_store_class = rb_define_class_under(cls, "ValueStore", rb_cObject);
+  rb_define_alloc_func(value_store_class, value_store_alloc);
+  rb_define_method(value_store_class, "unshift", value_store_unshift, 1);
+  rb_define_method(value_store_class, "values", value_store_values, 0);
 }
 
 #ifdef __cplusplus

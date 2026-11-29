@@ -154,13 +154,21 @@ public final class MarkingService {
 
     @TruffleBoundary
     public void addMark(ExtensionCallStack stack, Object obj) {
-        if (stack.current.marks.length == stack.current.marksIndex) {
-            Object[] oldMarks = stack.current.marks;
-            stack.current.marks = new Object[Integer.max(oldMarks.length * 2, 1)];
-            System.arraycopy(oldMarks, 0, stack.current.marks, 0, oldMarks.length);
+        final Object[] marks = stack.current.marks;
+        final int index = stack.current.marksIndex;
+
+        if (index == marks.length) {
+            stack.current.marks = Arrays.copyOf(marks, Integer.max(marks.length * 2, 1));
+        } else if (marks[index] != null && marks[index] != obj) {
+            // This is still the previous mark list, which is the only thing keeping its wrappers alive until
+            // set_mark_list_on_object replaces it. Overwriting the slot would let a GC collect a wrapper the mark
+            // function hasn't reached yet, so the marks go into a copy from here on.
+            stack.current.marks = new Object[marks.length];
+            System.arraycopy(marks, 0, stack.current.marks, 0, index);
         }
-        stack.current.marks[stack.current.marksIndex] = obj;
-        stack.current.marksIndex++;
+
+        stack.current.marks[index] = obj;
+        stack.current.marksIndex = index + 1;
     }
 
     @TruffleBoundary

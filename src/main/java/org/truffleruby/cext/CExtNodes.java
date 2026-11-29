@@ -1855,9 +1855,10 @@ public abstract class CExtNodes {
     }
 
     @CoreMethod(names = "rb_gc_mark", onSingleton = true, required = 1)
+    @ImportStatic(ValueWrapperManager.class)
     public abstract static class AddToMarkList extends CoreMethodArrayArgumentsNode {
 
-        @Specialization
+        @Specialization(guards = "isTaggedObject(handle)")
         Object rbGCMark(long handle,
                 @Cached InlinedBranchProfile noExceptionProfile,
                 @Cached HandleToWrapperNode handleToWrapperNode) {
@@ -1870,6 +1871,14 @@ public abstract class CExtNodes {
             // We do nothing here if the handle cannot be resolved. If we are marking an object
             // which is only reachable via weak refs then the handles of objects it is itself
             // marking may have already been removed from the handle map.
+            return nil;
+        }
+
+        /** Immediates like small Integers, true, false and nil don't need to be kept alive. They also get a new
+         * ValueWrapper each time (except nil), so adding them would never match the previous mark list and would make
+         * addMark copy it on every run. */
+        @Specialization(guards = "!isTaggedObject(handle)")
+        Object rbGCMarkImmediate(long handle) {
             return nil;
         }
 

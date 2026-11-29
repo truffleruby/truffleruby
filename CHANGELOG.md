@@ -23,6 +23,7 @@ Memory Footprint:
 Bug fixes:
 
 * Fix `String#hash`, `String#==` and `Hash` lookups using a stale hash code after `String#setbyte` (#4636, @eregon).
+* Fix a `dead handle` internal error when the mark function of a C extension data object marks objects in a different order than it did the previous time (@nirvdrum).
 
 # 40.1.0
 
