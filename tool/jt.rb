@@ -2627,7 +2627,8 @@ module Commands
   end
 
   def build_platform_dependent_archive
-    mx 'build', '--dep', 'RUBY_POM'
+    # Build exactly the distributions which `mx archive-pd-layouts` archives, as it requires all of them to be built
+    mx 'build', '--targets={PLATFORM_DEPENDENT_LAYOUT_DIR_DISTRIBUTIONS}'
 
     FileUtils.mkdir_p('release')
     archive = "release/platform-dependent-layouts-#{mx_platform}.tar.gz"
