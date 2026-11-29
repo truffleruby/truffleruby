@@ -369,6 +369,20 @@ static VALUE kernel_spec_rb_exec_recursive_with_pointer(VALUE self) {
   return rb_exec_recursive(do_rec_pointer, self, (VALUE)&data);
 }
 
+static VALUE do_rec_paired(VALUE obj, VALUE arg, int is_rec) {
+  if (is_rec) {
+    return Qtrue;
+  } else if (arg == Qnil) {
+    return Qfalse;
+  } else {
+    return rb_exec_recursive_paired(do_rec_paired, obj, arg, Qnil);
+  }
+}
+
+static VALUE kernel_spec_rb_exec_recursive_paired(VALUE self, VALUE obj, VALUE paired_obj, VALUE nested_paired_obj) {
+  return rb_exec_recursive_paired(do_rec_paired, obj, paired_obj, nested_paired_obj);
+}
+
 static void write_io(VALUE io) {
   rb_funcall(io, rb_intern("write"), 1, rb_str_new2("in write_io"));
 }
@@ -485,6 +499,7 @@ void Init_kernel_spec(void) {
   rb_define_method(cls, "rb_yield_splat", kernel_spec_rb_yield_splat, 1);
   rb_define_method(cls, "rb_exec_recursive", kernel_spec_rb_exec_recursive, 1);
   rb_define_method(cls, "rb_exec_recursive_with_pointer", kernel_spec_rb_exec_recursive_with_pointer, 0);
+  rb_define_method(cls, "rb_exec_recursive_paired", kernel_spec_rb_exec_recursive_paired, 3);
   rb_define_method(cls, "rb_set_end_proc", kernel_spec_rb_set_end_proc, 1);
   rb_define_method(cls, "ruby_vm_at_exit", kernel_spec_ruby_vm_at_exit, 0);
   rb_define_method(cls, "rb_f_sprintf", kernel_spec_rb_f_sprintf, 1);

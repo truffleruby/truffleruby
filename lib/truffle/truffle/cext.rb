@@ -2007,6 +2007,26 @@ module Truffle::CExt
   end
   Primitive.always_split self, :rb_exec_recursive
 
+  # Like rb_exec_recursive, but the recursion is detected on the pair of obj and paired_obj
+  def rb_exec_recursive_paired(func, obj_handle, paired_obj_handle, arg)
+    obj = Primitive.cext_unwrap(obj_handle)
+    paired_obj = Primitive.cext_unwrap(paired_obj_handle)
+    result = nil
+
+    recursive = Truffle::ThreadOperations.detect_pair_recursion(obj, paired_obj) do
+      result = Primitive.cext_unwrap(Primitive.cext_invoke_l_llli(
+        POINTER2_INT_TO_POINTER_WRAPPER, func, obj_handle, arg, 0))
+    end
+
+    if recursive
+      Primitive.cext_unwrap(Primitive.cext_invoke_l_llli(
+        POINTER2_INT_TO_POINTER_WRAPPER, func, obj_handle, arg, 1))
+    else
+      result
+    end
+  end
+  Primitive.always_split self, :rb_exec_recursive_paired
+
   def rb_catch_obj(tag, func, data)
     use_cext_lock = Primitive.use_cext_lock?
 

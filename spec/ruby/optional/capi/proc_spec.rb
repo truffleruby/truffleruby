@@ -79,6 +79,16 @@ describe "C-API Proc function" do
     end
   end
 
+  describe "rb_proc_lambda_p" do
+    it "returns true for a lambda" do
+      @p.rb_proc_lambda_p(-> {}).should == true
+    end
+
+    it "returns false for a non-lambda Proc" do
+      @p.rb_proc_lambda_p(proc {}).should == false
+    end
+  end
+
   describe "rb_proc_call" do
     it "calls the Proc" do
       prc = Proc.new {|a,b| a * b }

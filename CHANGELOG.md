@@ -78,6 +78,7 @@ Compatibility:
 * `Complex#**` now simplifies a `Rational(n, 1)` or `Complex(x, 0)` exponent first, like CRuby (#4556, @taxor03).
 * Fix `Enumerator::Lazy#{compact,drop,drop_while,grep,grep_v,reject,select,take,take_while,uniq}` to pass the arguments to blocks of later methods in the chain as-is (#4420, @sampokuokkanen).
 * Implement `rb_ractor_local_storage_value_newkey()`, `rb_ractor_local_storage_value()`, `rb_ractor_local_storage_value_lookup()` and `rb_ractor_local_storage_value_set()` (#4467, #4613, @nirvdrum).
+* Implement `rb_proc_lambda_p()` and `rb_exec_recursive_paired()`, which are used by the `rbtree` gem (#4427, @eregon).
 
 Performance:
 

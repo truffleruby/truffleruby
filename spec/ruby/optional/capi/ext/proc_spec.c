@@ -91,6 +91,10 @@ VALUE proc_spec_rb_proc_arity(VALUE self, VALUE prc) {
   return INT2FIX(rb_proc_arity(prc));
 }
 
+VALUE proc_spec_rb_proc_lambda_p(VALUE self, VALUE prc) {
+  return rb_proc_lambda_p(prc);
+}
+
 VALUE proc_spec_rb_proc_call(VALUE self, VALUE prc, VALUE args) {
   return rb_proc_call(prc, args);
 }
@@ -154,6 +158,7 @@ void Init_proc_spec(void) {
   rb_define_method(cls, "rb_proc_new_blockarg", proc_spec_rb_proc_new_blockarg, 0);
   rb_define_method(cls, "rb_proc_new_block_given_p", proc_spec_rb_proc_new_block_given_p, 0);
   rb_define_method(cls, "rb_proc_arity", proc_spec_rb_proc_arity, 1);
+  rb_define_method(cls, "rb_proc_lambda_p", proc_spec_rb_proc_lambda_p, 1);
   rb_define_method(cls, "rb_proc_call", proc_spec_rb_proc_call, 2);
   rb_define_method(cls, "rb_proc_call_kw", proc_spec_rb_proc_call_kw, 2);
   rb_define_method(cls, "rb_proc_call_with_block", proc_spec_rb_proc_call_with_block, 3);

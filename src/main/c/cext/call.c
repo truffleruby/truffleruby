@@ -205,6 +205,10 @@ VALUE rb_exec_recursive(VALUE (*func) (VALUE, VALUE, int), VALUE obj, VALUE arg)
   return rb_tr_up_rb_exec_recursive(func, (void*)obj, (void*)arg);
 }
 
+VALUE rb_exec_recursive_paired(VALUE (*func) (VALUE, VALUE, int), VALUE obj, VALUE paired_obj, VALUE arg) {
+  return rb_tr_up_rb_exec_recursive_paired(func, (void*)obj, (void*)paired_obj, (void*)arg);
+}
+
 VALUE rb_eval_cmd_kw(VALUE cmd, VALUE args, int kw_splat) {
   if (!RB_TYPE_P(cmd, T_STRING)) {
     return rb_tr_up_rb_eval_cmd_kw(cmd, args, INT2NUM(kw_splat));
