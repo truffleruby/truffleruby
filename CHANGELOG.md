@@ -4,14 +4,14 @@ New features:
 
 * Updated to Ruby 4.0.10 (@eregon).
 * Updated to GraalVM 25.6.5.1 (@eregon).
-* Implement the `pty` standard library: `PTY.open`, `PTY.spawn`, `PTY.getpty` and `PTY.check` (@eregon).
+* Implement the `pty` standard library: `PTY.open`, `PTY.spawn`, `PTY.getpty` and `PTY.check` (#1589, @eregon).
 * Add `Ruby::Prism` from Ruby 4.1, the Prism built into TruffleRuby and independent of the version of the `prism` gem, and return `Ruby::Prism` nodes from `{Proc,Method,UnboundMethod,Thread::Backtrace::Location}#syntax_tree` and use it to implement `Ripper` ([Bug #22379](https://bugs.ruby-lang.org/issues/22379), @eregon).
 
 Bug fixes:
 
 * Fix reading the main script from a terminal reading past the end-of-file (Ctrl-D) when more input was already typed (@eregon).
 * Fix `Process.exec` ignoring the `:umask` option (@nirvdrum).
-* Fix `Socket.tcp` and `Addrinfo#connect` with a timeout returning an unconnected socket on macOS when the connection was refused (@eregon).
+* Fix `Socket.tcp` and `Addrinfo#connect` with a timeout returning an unconnected socket on macOS when the connection was refused (#4510, @eregon).
 * Fix `String#append_as_bytes` to return `self` instead of its arguments (#4502, @taxor03).
 * Fix `rb_range_beg_len()` raising `TypeError` for beginless and endless ranges (#4487, @nirvdrum, @eregon).
 * Fix `TCPServer.new` raising `IOError` instead of e.g. `Errno::EAFNOSUPPORT` when `socket(2)` fails for every address, such as an IPv6 address when IPv6 is unavailable (@eregon).
@@ -35,8 +35,8 @@ Bug fixes:
 * Fix `0 ** n` returning `0` instead of raising `ZeroDivisionError` for a negative Bignum `n` (#4556, @taxor03).
 * Fix `Float#**` returning incorrect results for infinite, NaN, and very large exponents (#4556, @taxor03).
 * Fix `Integer#**` and `Integer#pow` returning `NaN` or raising `FloatDomainError` for an infinite or NaN exponent (@eregon).
-* Fix `IO#gets` with a multi-byte separator and a limit merging lines, or waiting for more input, when the separator's bytes arrive in separate reads (@edcarvio).
-* Fix `IO#gets` with a multi-byte separator matching it against stale bytes past the data read so far, and splitting a non-ASCII separator character (@edcarvio).
+* Fix `IO#gets` with a multi-byte separator and a limit merging lines, or waiting for more input, when the separator's bytes arrive in separate reads (#4583, @edcarvio).
+* Fix `IO#gets` with a multi-byte separator matching it against stale bytes past the data read so far, and splitting a non-ASCII separator character (#4583, @edcarvio).
 * Fix `IO#gets` with a separator and a limit waiting for more input when the limit is reached exactly at the end of the data read so far (#4582, @eregon).
 * Fix several `IO` methods, `File.new` and `ARGF.lineno=` to convert Integer arguments with `#to_int` (#4589, @taxor03).
 * Fix `File.lstat` raising `TypeError` instead of `Errno::ENOENT` for a missing file given as a `Pathname` (#4591, @taxor03).
@@ -48,7 +48,7 @@ Bug fixes:
 * Fix `rb_path2class()` and `rb_path_to_class()` to not call `const_missing`, including when an autoload does not define the constant, like CRuby (@nirvdrum).
 * Fix `Marshal.load` to not call `const_missing` and to not look up constants in the ancestors of a namespace when resolving class and module names (#4617, @nirvdrum).
 * Fix `Integer#ceil`, `#floor`, `#truncate`, `Array#repeated_*` and `Enumerable#max`, `#min` to convert Integer arguments with `#to_int` (#4590, @taxor03).
-* Fix `IO#write` to retry from the same offset after waiting for a non-blocking descriptor to become writable instead of corrupting the written data (@nirvdrum).
+* Fix `IO#write` to retry from the same offset after waiting for a non-blocking descriptor to become writable instead of corrupting the written data (#4551, @nirvdrum).
 * Fix `IO#sysread` and `IO#syswrite` to wait for a descriptor in non-blocking mode to become ready, like CRuby, instead of raising `Errno::EAGAIN` or returning 0 (@nirvdrum).
 * Raise `IOError` for socket receive operations with buffered input, like CRuby, instead of ignoring the buffered data (@nirvdrum).
 
@@ -58,7 +58,7 @@ Compatibility:
 * Fix `rb_io_gets()` raising `RuntimeError`, which broke `IO#getpass` from `io/console` (@eregon).
 * Implement `rb_ary_resize()`, which is used by `IO#cursor` from `io/console` (@eregon).
 * Call the most recently enabled `TracePoint` first when several `TracePoint`s are enabled for the same event, like CRuby (@eregon).
-* Add support for the `:call` and `:c_call` `TracePoint` events and `TracePoint#defined_class` (@eregon).
+* Add support for the `:call` and `:c_call` `TracePoint` events and `TracePoint#defined_class` (#1672, @eregon).
 * Add support for the `:return` `TracePoint` event and `TracePoint#return_value` (@eregon).
 * Add support for the `:c_return` `TracePoint` event (@eregon).
 * `Kernel#set_trace_func` now also reports `end`, `return`, `c-call` and `c-return` events (@eregon).
@@ -66,7 +66,7 @@ Compatibility:
 * `class << expr` no longer triggers the `:class` `TracePoint` event, like CRuby (@eregon).
 * `IO#read` now coerces the `length` parameter to `Integer` (#4456, @andrykonchin).
 * Raise `RangeError` instead of `FloatDomainError` when converting NaN, infinite or other out-of-range `Float` values with `rb_num2ulong()`, `Process.uid=` and similar methods (@nirvdrum).
-* `StringIO#gets`, `#readline`, `#each_line` and `#readlines` no longer split a multi-byte character when given a limit (@ListlessPanda).
+* `StringIO#gets`, `#readline`, `#each_line` and `#readlines` no longer split a multi-byte character when given a limit (#4474, @ListlessPanda).
 * `rb_range_values()` now returns false for `Enumerator::ArithmeticSequence` and for range-like objects without `#exclude_end?`, and accepts range-like objects with private methods, like CRuby (#4487, @nirvdrum, @eregon).
 * `String#split` with a block now returns `self`, `IO#printf` returns `nil`, `ARGF.set_encoding` returns `ARGF`, and `IO::Buffer#set_string` and `IO::Buffer#copy` return the number of bytes copied, like CRuby (#4509, @taxor03).
 * `Complex#/` and `Complex#quo` now return Integer parts instead of Rationals with a denominator of 1, like CRuby (#4544, @taxor03).
