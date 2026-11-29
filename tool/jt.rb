@@ -2556,7 +2556,8 @@ module Commands
       # We tried various combinations of CPUs and Xmx in https://github.com/truffleruby/truffleruby/pull/4067,
       # and the most consistent is Xmx7g 1CPU (median time ~1h31min),
       # and is also the second fastest after Xmx8g 1CPU (median time ~1h26min).
-      options = ['--extra-image-builder-argument=rubyvm:-J-XX:MaxRAMPercentage=100', '--extra-image-builder-argument=rubyvm:--parallelism=1', *options]
+      parallelism = ENV.fetch('JT_NATIVE_IMAGE_PARALLELISM', '1')
+      options = ['--extra-image-builder-argument=rubyvm:-J-XX:MaxRAMPercentage=100', "--extra-image-builder-argument=rubyvm:--parallelism=#{parallelism}", *options]
     end
 
     warning_as_error = !options.delete('--no-warning-as-error')
