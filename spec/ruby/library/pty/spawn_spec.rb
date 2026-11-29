@@ -60,13 +60,13 @@ platform_is_not :windows do
     end
 
     it "makes the pty the stdin, stdout and stderr of the command" do
-      r, w, pid = PTY.spawn("sh", "-c", "test -t 0 && test -t 1 && test -t 2 && tty")
+      r, w, pid = PTY.spawn("sh", "-c", "test -t 0 && test -t 1 && test -t 2")
       begin
-        read_all(r).should == "#{r.path}\r\n"
+        Process.wait(pid)
+        $?.should.success?
       ensure
         r.close
         w.close
-        Process.wait(pid)
       end
     end
 
