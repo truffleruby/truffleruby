@@ -2,97 +2,99 @@
 
 New features:
 
-* Updated to Ruby 4.0.10 (@eregon).
-* Updated to GraalVM 25.6.5.1 (@eregon).
-* Implement the `pty` standard library: `PTY.open`, `PTY.spawn`, `PTY.getpty` and `PTY.check` (@eregon).
+* Updated to Ruby 4.0.10 (#4579, @eregon).
+* Updated to GraalVM 25.6.5.1 (#4600, @eregon).
+* Implement the `pty` standard library: `PTY.open`, `PTY.spawn`, `PTY.getpty` and `PTY.check` (#1589, @eregon).
 * Add `Ruby::Prism` from Ruby 4.1, the Prism built into TruffleRuby and independent of the version of the `prism` gem, and return `Ruby::Prism` nodes from `{Proc,Method,UnboundMethod,Thread::Backtrace::Location}#syntax_tree` and use it to implement `Ripper` ([Bug #22379](https://bugs.ruby-lang.org/issues/22379), @eregon).
 
 Bug fixes:
 
-* Fix reading the main script from a terminal reading past the end-of-file (Ctrl-D) when more input was already typed (@eregon).
-* Fix `Process.exec` ignoring the `:umask` option (@nirvdrum).
-* Fix `Socket.tcp` and `Addrinfo#connect` with a timeout returning an unconnected socket on macOS when the connection was refused (@eregon).
+* Fix reading the main script from a terminal reading past the end-of-file (Ctrl-D) when more input was already typed (#4553, @eregon).
+* Fix `Process.exec` ignoring the `:umask` option (#4483, @nirvdrum).
+* Fix `Socket.tcp` and `Addrinfo#connect` with a timeout returning an unconnected socket on macOS when the connection was refused (#4510, @eregon).
 * Fix `String#append_as_bytes` to return `self` instead of its arguments (#4502, @taxor03).
 * Fix `rb_range_beg_len()` raising `TypeError` for beginless and endless ranges (#4487, @nirvdrum, @eregon).
-* Fix `TCPServer.new` raising `IOError` instead of e.g. `Errno::EAFNOSUPPORT` when `socket(2)` fails for every address, such as an IPv6 address when IPv6 is unavailable (@eregon).
+* Fix `TCPServer.new` raising `IOError` instead of e.g. `Errno::EAFNOSUPPORT` when `socket(2)` fails for every address, such as an IPv6 address when IPv6 is unavailable (#4529, @eregon).
+* Fix `ARGF.set_encoding`, `IO#printf`, `IO::Buffer#{copy,set_string}`, and `String#split` (with a block) returning the wrong value (#4509, @taxor03).
 * Fix parsing of parenthesized patterns in pattern matching like `in [(Symbol | String), *]` (#4497, @eregon).
 * Fix `Integer#/` and `Integer#div` returning `0` instead of `-1` for bignum operands of different signs when the divisor is larger in magnitude (#4534, @taxor03).
 * Fix `Module#define_method` and `UnboundMethod#bind` raising `TypeError` for `Kernel#eql?`, `Kernel#object_id` and `Kernel#send` used on a module, and check the method's owner like CRuby (#4479, @eregon).
-* Fix a `dead handle` internal error when the free function of a C extension data object accesses `RDATA()`/`RTYPEDDATA()` of a dead data object not yet freed (including itself), as the `markly` gem does (@eregon).
-* Fix `Integer#%` returning the divisor instead of `0` for a bignum receiver which is a multiple of a negative divisor (@eregon).
-* Fix `Integer#pow(exponent, modulus)` returning the modulus instead of `0` when the power is a multiple of a negative modulus which fits in 32 bits (@eregon).
-* Fix `Data#with` on an instance of a subclass of a `Data.define` class to return an instance of that subclass and call its `#initialize` (#4541, @taxor03).
+* Fix a `dead handle` internal error when the free function of a C extension data object accesses `RDATA()`/`RTYPEDDATA()` of a dead data object not yet freed (including itself), as the `markly` gem does (#4515, @eregon).
+* Fix `Integer#%` returning the divisor instead of `0` for a bignum receiver which is a multiple of a negative divisor (#4537, @eregon).
+* Fix `Integer#pow(exponent, modulus)` returning the modulus instead of `0` when the power is a multiple of a negative modulus which fits in 32 bits (#4537, @eregon).
+* Fix `Data#with` returning objects of the wrong class for subclasses of a `Data.define` class (#4541, @taxor03).
 * Fix `Enumerator::Lazy#with_index` with a block to pass on the elements instead of the results of the block (#4543, @taxor03).
-* Fix `Socket.getifaddrs` skipping the first entry of `getifaddrs(3)` and returning the position in the list instead of the interface index as `Socket::Ifaddr#ifindex` (#4545, @taxor03).
-* Fix `rb_arithmetic_sequence_extract()` setting `exclude_end` to a `VALUE` handle instead of `1` for an `Enumerator::ArithmeticSequence` with an exclusive end (@nirvdrum).
-* Fix `Array#[]=` with a start and length or a `Range` inserting a replacement whose `#to_ary` is handled by `#method_missing`, like a `SimpleDelegator` of an Array, as one element instead of splicing its elements, and inserting a replacement whose `#to_ary` returns neither an Array nor `nil` instead of raising a `TypeError` (#4557, @taxor03).
-* Fix `Enumerator::Lazy#take` and `Enumerator::Lazy#take_while` stopping the receiver by raising an internal `Enumerator::Lazy::StopLazyError` through its `#each`, where `rescue Exception` caught it (#4558, @taxor03).
+* Fix `Socket.getifaddrs` skipping the first entry and returning a bogus `Socket::Ifaddr#ifindex` (#4545, @taxor03).
+* Fix `rb_arithmetic_sequence_extract()` setting `exclude_end` to a `VALUE` handle instead of `1` for an `Enumerator::ArithmeticSequence` with an exclusive end (#4486, @nirvdrum).
+* Fix `Array#[]=` indexed by either `[start, length]` or a `Range` inserting a proxy of an `Array`, such as a `SimpleDelegator`, as one element instead of splicing in its elements (#4557, @taxor03).
+* Fix `Enumerator::Lazy#{take,take_while}` to stop using exceptions for control flow since that breaks if `rescue Exception` is used in `each` (#4558, @taxor03).
 * Fix `case`/`when` evaluating a splatted value of a `when` clause even when an earlier value of the clause matches (#4559, @taxor03).
-* Updated the bundled OpenSSL from 3.5.4 to 3.5.9 (@eregon).
+* Updated the bundled OpenSSL from 3.5.4 to 3.5.9 (#4576, @eregon).
 * Fix `Hash#merge` with a block raising `NoMethodError` for an argument which converts with `#to_hash` (#4566, @taxor03).
 * Fix `Regexp.new` and `Regexp.compile` to convert options with `#to_str` into option letters instead of treating them as `true` (#4567, @taxor03).
-* Fix `IO.popen` to convert a command with `#to_ary` into the command and its arguments, and to not modify a given Array command (#4565, @taxor03).
+* Fix `IO.popen` running the wrong command because it didn't coerce the command to an `Array` via `to_ary` (#4565, @taxor03).
 * Fix `0 ** n` returning `0` instead of raising `ZeroDivisionError` for a negative Bignum `n` (#4556, @taxor03).
 * Fix `Float#**` returning incorrect results for infinite, NaN, and very large exponents (#4556, @taxor03).
-* Fix `Integer#**` and `Integer#pow` returning `NaN` or raising `FloatDomainError` for an infinite or NaN exponent (@eregon).
-* Fix `IO#gets` with a multi-byte separator and a limit merging lines, or waiting for more input, when the separator's bytes arrive in separate reads (@edcarvio).
-* Fix `IO#gets` with a multi-byte separator matching it against stale bytes past the data read so far, and splitting a non-ASCII separator character (@edcarvio).
-* Fix `IO#gets` with a separator and a limit waiting for more input when the limit is reached exactly at the end of the data read so far (#4582, @eregon).
+* Fix `Integer#**` and `Integer#pow` returning `NaN` or raising `FloatDomainError` for an infinite or NaN exponent (#4588, @eregon).
+* Fix `IO#gets` with a multi-byte separator or a limit returning wrong lines or waiting for more input (#4582, @edcarvio, @eregon).
+* Fix `Enumerator::Lazy` methods improperly wrapping yielded values in an `Array` (#4420, @sampokuokkanen).
 * Fix several `IO` methods, `File.new` and `ARGF.lineno=` to convert Integer arguments with `#to_int` (#4589, @taxor03).
 * Fix `File.lstat` raising `TypeError` instead of `Errno::ENOENT` for a missing file given as a `Pathname` (#4591, @taxor03).
 * Fix `rb_hash_foreach()` to iterate the entries directly instead of calling `Hash#each` and `Hash#delete`, which might be overridden (#4586, @eregon).
-* Fix heap corruption when an `Array` grows after a C extension accessed its elements with `RARRAY_PTR()` (@nirvdrum).
-* Fix `FFI::MemoryPointer#free` freeing memory twice when called more than once, such as inside the block of `FFI::MemoryPointer.new` (#4615, @nirvdrum).
-* Fix `FFI::Pointer#free` to warn instead of freeing memory the pointer didn't allocate, like the `ffi` gem (#4615, @nirvdrum).
-* Fix `FFI::Pointer#total=` on a pointer that owns its memory letting the memory be freed while the pointer still used it (#4615, @nirvdrum).
-* Fix `rb_path2class()` and `rb_path_to_class()` to not call `const_missing`, including when an autoload does not define the constant, like CRuby (@nirvdrum).
-* Fix `Marshal.load` to not call `const_missing` and to not look up constants in the ancestors of a namespace when resolving class and module names (#4617, @nirvdrum).
-* Fix `Integer#ceil`, `#floor`, `#truncate`, `Array#repeated_*` and `Enumerable#max`, `#min` to convert Integer arguments with `#to_int` (#4590, @taxor03).
+* Fix heap corruption when an `Array` grows after a C extension accessed its elements with `RARRAY_PTR()` (#4614, @nirvdrum).
+* Fix memory ownership bugs in `FFI::Pointer` and `FFI::MemoryPointer`, such as double frees and freeing memory they don't own (#4615, @nirvdrum).
+* Fix `rb_path2class()` and `rb_path_to_class()` to not call `const_missing`, like CRuby (#4620, @nirvdrum).
+* Fix `Marshal.load` to not call `const_missing` or look in a namespace's ancestors when resolving class and module names (#4617, @nirvdrum).
+* Fix `Integer#{ceil,floor,truncate}`, `Enumerable#{max,min}`, and `Array#repeated_*` failing to coerce arguments to `Integer` with `#to_int` (#4590, @taxor03).
+* Fix `IO#write` corrupting the written data after waiting for a non-blocking descriptor to become writable (#4551, @nirvdrum).
+* Fix `IO#{sysread,syswrite}` to wait for a non-blocking descriptor instead of raising `Errno::EAGAIN` or returning 0 (#4467, @nirvdrum).
+* Raise `IOError` for socket receive operations with buffered input, like CRuby, instead of ignoring the buffered data (#4467, @nirvdrum).
 
 Compatibility:
 
-* `Process.spawn` with the `:chdir` option now raises if the command cannot be executed, instead of returning the pid of a process which fails (@eregon).
-* Fix `rb_io_gets()` raising `RuntimeError`, which broke `IO#getpass` from `io/console` (@eregon).
-* Implement `rb_ary_resize()`, which is used by `IO#cursor` from `io/console` (@eregon).
-* Call the most recently enabled `TracePoint` first when several `TracePoint`s are enabled for the same event, like CRuby (@eregon).
-* Add support for the `:call` and `:c_call` `TracePoint` events and `TracePoint#defined_class` (@eregon).
-* Add support for the `:return` `TracePoint` event and `TracePoint#return_value` (@eregon).
-* Add support for the `:c_return` `TracePoint` event (@eregon).
-* `Kernel#set_trace_func` now also reports `end`, `return`, `c-call` and `c-return` events (@eregon).
+* `Process.spawn` with the `:chdir` option now raises if the command cannot be executed, instead of returning the pid of a process which fails (#4574, @eregon).
+* Fix `rb_io_gets()` raising `RuntimeError`, which broke `IO#getpass` from `io/console` (#4553, @eregon).
+* Implement `rb_ary_resize()`, which is used by `IO#cursor` from `io/console` (#4553, @eregon).
+* Call the most recently enabled `TracePoint` first when several `TracePoint`s are enabled for the same event, like CRuby (#4495, @eregon).
+* Add support for the `:call` and `:c_call` `TracePoint` events and `TracePoint#defined_class` (#1672, @eregon).
+* Add support for the `:return` `TracePoint` event and `TracePoint#return_value` (#4504, @eregon).
+* Add support for the `:c_return` `TracePoint` event (#4508, @eregon).
+* `Kernel#set_trace_func` now also reports `end`, `return`, `c-call` and `c-return` events (#4508, @eregon).
 * Add support for the `:end`, `:fiber_switch`, `:thread_begin` and `:thread_end` `TracePoint` events (#4419, @eregon).
-* `class << expr` no longer triggers the `:class` `TracePoint` event, like CRuby (@eregon).
+* `class << expr` no longer triggers the `:class` `TracePoint` event, like CRuby (#4498, @eregon).
 * `IO#read` now coerces the `length` parameter to `Integer` (#4456, @andrykonchin).
-* Raise `RangeError` instead of `FloatDomainError` when converting NaN, infinite or other out-of-range `Float` values with `rb_num2ulong()`, `Process.uid=` and similar methods (@nirvdrum).
-* `StringIO#gets`, `#readline`, `#each_line` and `#readlines` no longer split a multi-byte character when given a limit (@ListlessPanda).
+* Raise `RangeError` instead of `FloatDomainError` for out-of-range `Float` values in `rb_num2ulong()`, `Process.uid=`, and others (#4483, @nirvdrum).
+* `StringIO#gets`, `#readline`, `#each_line` and `#readlines` no longer split a multi-byte character when given a limit (#4468, @ListlessPanda).
 * `rb_range_values()` now returns false for `Enumerator::ArithmeticSequence` and for range-like objects without `#exclude_end?`, and accepts range-like objects with private methods, like CRuby (#4487, @nirvdrum, @eregon).
-* `String#split` with a block now returns `self`, `IO#printf` returns `nil`, `ARGF.set_encoding` returns `ARGF`, and `IO::Buffer#set_string` and `IO::Buffer#copy` return the number of bytes copied, like CRuby (#4509, @taxor03).
 * `Complex#/` and `Complex#quo` now return Integer parts instead of Rationals with a denominator of 1, like CRuby (#4544, @taxor03).
 * `Complex#fdiv` now returns Float parts, like CRuby (#4547, @taxor03).
-* Implement `ENV.fetch_values` from Ruby 4.1 (@makmic, @edcarvio, @composerinteralia).
-* Define `Enumerator::Lazy#each_with_index` on `Enumerator::Lazy` like CRuby 4.0.10 (@eregon).
-* `rb_enc_from_index` now returns `NULL` for an index without an encoding instead of crashing (@nirvdrum).
-* `rb_enc_get` and `rb_enc_get_index` now handle more cases, including objects without an encoding and `File` objects opened for writing without an encoding (@nirvdrum).
-* `Set#pretty_print` and `Set#pretty_print_cycle` now use the same `Set[1, 2]` format as `Set#inspect`, so `pp` and IRB show sets like CRuby (@0z5a).
+* Implement `ENV.fetch_values` from Ruby 4.1 (#4581, @makmic, @edcarvio, @composerinteralia).
+* Define `Enumerator::Lazy#each_with_index` on `Enumerator::Lazy` like CRuby 4.0.10 (#4579, @eregon).
+* `rb_enc_from_index()` now returns `NULL` for an index without an encoding instead of crashing (#4549, @nirvdrum).
+* `rb_enc_get()` and `rb_enc_get_index()` now handle more inputs, including objects without an encoding (#4549, @nirvdrum).
+* `Set#{pretty_print,pretty_print_cycle}` now use the `Set[1, 2]` format of `Set#inspect` introduced in Ruby 4.0 (#4584, @0z5a).
 * `Complex#**` with an Integer exponent is now exact for numbers on an axis or a diagonal, like CRuby (#4556, @taxor03).
 * `1 ** n` and `(-1) ** n` now return an Integer for a negative Integer `n`, like CRuby (#4556, @taxor03).
 * `Complex#**` now simplifies a `Rational(n, 1)` or `Complex(x, 0)` exponent first, like CRuby (#4556, @taxor03).
-* Fix `Enumerator::Lazy#{compact,drop,drop_while,grep,grep_v,reject,select,take,take_while,uniq}` to pass the arguments to blocks of later methods in the chain as-is (#4420, @sampokuokkanen).
-* Implement `rb_ractor_local_storage_value_newkey()`, `rb_ractor_local_storage_value()`, `rb_ractor_local_storage_value_lookup()` and `rb_ractor_local_storage_value_set()` (#4467, #4613, @nirvdrum).
+* Implement the `rb_ractor_local_storage_value*()` C API functions (#4467, #4613, @nirvdrum).
 * Implement `rb_proc_lambda_p()` and `rb_exec_recursive_paired()`, which are used by the `rbtree` gem (#4427, @eregon).
+* Support multiple arguments in `StringIO#write` (#4471, @andrykonchin).
+* Support pattern matching on Hash subclasses (#3678, @andrykonchin).
+* Create sockets in non-blocking mode with `FD_CLOEXEC`, like CRuby, so C extensions such as `trilogy` can take over the descriptors (#4467, @nirvdrum).
+* `UNIXSocket.new` and `UNIXServer.new` now accept a path argument responding to `#to_path`, like CRuby (#4467, @nirvdrum).
 
 Performance:
 
-* `TracePoint` blocks now receive a new `TracePoint` object per event holding the event data instead of the `TracePoint` itself, which lets the compiler avoid materializing the traced frame (@eregon).
-* Reduce C extension overhead for ID-based C API calls such as `rb_funcall()`, `rb_ivar_get()`, and `rb_block_call()` by avoiding a separate `ID2SYM()` upcall (@nirvdrum).
+* `TracePoint` blocks now receive a new `TracePoint` object per event holding the event data instead of the `TracePoint` itself, which lets the compiler avoid materializing the traced frame (#4503, @eregon).
+* Reduce the overhead of ID-based C API calls such as `rb_funcall()` and `rb_ivar_get()` by avoiding an `ID2SYM()` upcall (#4485, @nirvdrum).
 * Enabling or disabling a `:class` `TracePoint` no longer invalidates compiled code and no longer uses Truffle instrumentation, which also reduces memory footprint (#2371, @eregon).
-* Store encoding properties in the native `rb_encoding` structs to reduce upcalls for common encoding operations (@nirvdrum).
-* Avoid walking the stack for direct calls to `Kernel#__method__` and `Kernel#__callee__`, as used by Active Record 8.1's generated association methods (@nirvdrum).
+* Store encoding properties in the native `rb_encoding` structs to reduce upcalls for common encoding operations (#4549, @nirvdrum).
+* Avoid walking the stack for direct calls to `Kernel#{__callee__,__method__}`, both of which Active Record 8.1 uses (#4585, @nirvdrum).
 * Use Racc's pure-Ruby runtime by default to speed up CSS selector parsing in Nokogiri (#3142, @nirvdrum).
 
 Incompatible Changes:
 
-* `require 'racc/cparse'` raises a `LoadError` by default. Define a top-level `Racc_No_Extensions = false` before loading racc to opt back in. Explicitly requiring `racc/cparse.so` still loads the installed extension (#3142, @nirvdrum).
-* Remove the experimental options `--interop-host`, `--symbol-to-proc-cache`, `--unpack-cache`, `--identity-cache`, `--context-identity-cache` and `--class-cache`, which had no effect (@eregon).
+* Remove the experimental options `--interop-host`, `--symbol-to-proc-cache`, `--unpack-cache`, `--identity-cache`, `--context-identity-cache` and `--class-cache`, which had no effect (#4572, @eregon).
 
 Memory Footprint:
 
@@ -125,9 +127,6 @@ Bug fixes:
 * Fix issue where environment updates made in native code (e.g., a C extension calling `setenv(3)`) would not be reflected by `ENV` (@nirvdrum).
 * Make `ENV` thread-safe (#4352, @nirvdrum).
 * Fix `TracePoint` events not triggering for code loaded via `eval`, `class_eval` or `ruby -e` (#3095, @andrykonchin).
-* Fix `IO#write` to retry from the same offset after waiting for a non-blocking descriptor to become writable instead of corrupting the written data (@nirvdrum).
-* Fix `IO#sysread` and `IO#syswrite` to wait for a descriptor in non-blocking mode to become ready, like CRuby, instead of raising `Errno::EAGAIN` or returning 0 (@nirvdrum).
-* Raise `IOError` for socket receive operations with buffered input, like CRuby, instead of ignoring the buffered data (@nirvdrum).
 
 Compatibility:
 
@@ -175,10 +174,6 @@ Compatibility:
 * Add `flags` keyword argument to `Dir.glob` as an alternative to the positional argument (#4394, @earlopain).
 * Fix `new` on `Data` subclasses to pass the given block to `#initialize` (@eregon).
 * Fix `ENV` for `BINARY` strings with non-ASCII bytes (@nirvdrum).
-* Support multiple arguments in `StringIO#write` (@andrykonchin).
-* Support pattern matching on Hash subclasses (#3678, @andrykonchin).
-* Create sockets in non-blocking mode with `FD_CLOEXEC` set and emulate blocking socket operations by waiting for readiness, like CRuby, so C extensions such as `trilogy` can take over the descriptors (@nirvdrum).
-* Accept objects responding to `#to_path` for the path argument of `UNIXSocket.new` and `UNIXServer.new`, preserving the path bytes like CRuby (@nirvdrum).
 
 Performance:
 
