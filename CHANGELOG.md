@@ -25,7 +25,7 @@ New features:
 * Updated to Ruby 4.0.10 (#4579, @eregon).
 * Updated to GraalVM 25.6.5.1 (#4600, @eregon).
 * Implement the `pty` standard library (#1589, @eregon).
-* Add `Ruby::Prism` from Ruby 4.1 and use it for `{Proc,Method,UnboundMethod,Thread::Backtrace::Location}#syntax_tree` and `Ripper` ([Bug #22379](https://bugs.ruby-lang.org/issues/22379), @eregon).
+* Add `Ruby::Prism` from Ruby 4.1 and use it for `{Proc,Method,UnboundMethod,Thread::Backtrace::Location}#syntax_tree` and `Ripper` ([Feature #22379](https://bugs.ruby-lang.org/issues/22379), @eregon).
 
 Bug fixes:
 
