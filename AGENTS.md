@@ -173,7 +173,8 @@ When making user-visible changes, add an entry to `CHANGELOG.md`:
 ```
 
 Only user-visible changes get an entry; internal or build-infrastructure changes do not.
-See `CONTRIBUTING.md` for more details.
+Before adding an entry, read the ChangeLog section of `CONTRIBUTING.md` to choose the right section:
+a fix often belongs under `Compatibility`, not `Bug fixes`.
 
 ### Commits and Branches
 
