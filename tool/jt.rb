@@ -2557,7 +2557,8 @@ module Commands
       # and the most consistent is Xmx7g 1CPU (median time ~1h31min),
       # and is also the second fastest after Xmx8g 1CPU (median time ~1h26min).
       parallelism = ENV.fetch('JT_NATIVE_IMAGE_PARALLELISM', '1')
-      options = ['--extra-image-builder-argument=rubyvm:-J-XX:MaxRAMPercentage=100', "--extra-image-builder-argument=rubyvm:--parallelism=#{parallelism}", *options]
+      max_ram_percentage = ENV.fetch('JT_NATIVE_IMAGE_MAX_RAM_PERCENTAGE', '100')
+      options = ["--extra-image-builder-argument=rubyvm:-J-XX:MaxRAMPercentage=#{max_ram_percentage}", "--extra-image-builder-argument=rubyvm:--parallelism=#{parallelism}", *options]
     end
 
     warning_as_error = !options.delete('--no-warning-as-error')

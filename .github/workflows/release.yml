@@ -7,15 +7,17 @@ permissions:
 
 jobs:
   build_darwin:
-    name: Build darwin-${{ matrix.arch }} --parallelism=${{ matrix.parallelism }}
+    name: Build darwin-${{ matrix.arch }} --parallelism=${{ matrix.parallelism }} MaxRAMPercentage=${{ matrix.max_ram_percentage }}
     strategy:
       fail-fast: false
       matrix:
         arch: [aarch64]
-        parallelism: [1, 2, 3] # 1 is the original
+        parallelism: [1, 3] # 1 is the original
+        max_ram_percentage: [100, 80, 65] # 100 is the original
     runs-on: 'macos-15'
     env:
       JT_NATIVE_IMAGE_PARALLELISM: ${{ matrix.parallelism }}
+      JT_NATIVE_IMAGE_MAX_RAM_PERCENTAGE: ${{ matrix.max_ram_percentage }}
     steps:
     - name: Clone TruffleRuby
       uses: actions/checkout@v7
