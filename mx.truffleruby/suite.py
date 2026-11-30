@@ -570,6 +570,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         # Required to share code between the launcher and the rest,
@@ -601,6 +602,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         "TRUFFLERUBY-PROCESSOR": {
@@ -654,6 +656,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         "RUBY_POM": {
