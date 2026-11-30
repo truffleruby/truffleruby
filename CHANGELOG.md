@@ -26,6 +26,7 @@ New features:
 * Updated to GraalVM 25.6.5.1 (#4600, @eregon).
 * Implement the `pty` standard library (#1589, @eregon).
 * Add `Ruby::Prism` from Ruby 4.1 and use it for `{Proc,Method,UnboundMethod,Thread::Backtrace::Location}#syntax_tree` and `Ripper` ([Feature #22379](https://bugs.ruby-lang.org/issues/22379), @eregon).
+* Add support for the `:call`, `:c_call`, `:return`, `:c_return`, `:end`, `:fiber_switch`, `:thread_begin` and `:thread_end` `TracePoint` events, and `TracePoint#{defined_class,return_value}` (#1672, #4504, #4508, #4419, @eregon).
 
 Bug fixes:
 
@@ -76,11 +77,7 @@ Compatibility:
 * Fix `rb_io_gets()` raising `RuntimeError`, which broke `IO#getpass` from `io/console` (#4553, @eregon).
 * Implement `rb_ary_resize()`, which is used by `IO#cursor` from `io/console` (#4553, @eregon).
 * Call the most recently enabled `TracePoint` first when several are enabled for the same event, like CRuby (#4495, @eregon).
-* Add support for the `:call` and `:c_call` `TracePoint` events and `TracePoint#defined_class` (#1672, @eregon).
-* Add support for the `:return` `TracePoint` event and `TracePoint#return_value` (#4504, @eregon).
-* Add support for the `:c_return` `TracePoint` event (#4508, @eregon).
 * `Kernel#set_trace_func` now also reports `end`, `return`, `c-call` and `c-return` events (#4508, @eregon).
-* Add support for the `:end`, `:fiber_switch`, `:thread_begin` and `:thread_end` `TracePoint` events (#4419, @eregon).
 * `class << expr` no longer triggers the `:class` `TracePoint` event, like CRuby (#4498, @eregon).
 * `IO#read` now coerces the `length` parameter to `Integer` (#4456, @andrykonchin).
 * Raise `RangeError` instead of `FloatDomainError` for out-of-range `Float` values in `rb_num2ulong()`, `Process.uid=`, and others (#4483, @nirvdrum).
