@@ -25,4 +25,35 @@ jobs:
       run: echo "$PWD/bin" >> $GITHUB_PATH
     - uses: ./.github/actions/setup-jvmci-graal
 
+    - name: Sample memory usage every 30s in the background
+      run: |
+        cat > "$RUNNER_TEMP/sample-memory.sh" <<'EOF'
+        page=$(pagesize)
+        while true; do
+          vm=$(vm_stat | awk -v p="$page" '
+            function mb(n) { return int(n * p / 1048576) }
+            /^Pages free/ { free = mb($NF) }
+            /^Pages active/ { active = mb($NF) }
+            /^Pages inactive/ { inactive = mb($NF) }
+            /^Pages wired down/ { wired = mb($NF) }
+            /^Pages stored in compressor/ { stored = mb($NF) }
+            /^Pages occupied by compressor/ { occupied = mb($NF) }
+            /^Pageins/ { pageins = mb($NF) }
+            /^Pageouts/ { pageouts = mb($NF) }
+            /^Swapins/ { swapins = mb($NF) }
+            /^Swapouts/ { swapouts = mb($NF) }
+            END { printf "free=%d active=%d inactive=%d wired=%d in_compressor=%d compressor_size=%d pageins=%d pageouts=%d swapins=%d swapouts=%d", free, active, inactive, wired, stored, occupied, pageins, pageouts, swapins, swapouts }')
+          swap=$(sysctl -n vm.swapusage | awk '{ print $6 }')
+          top=$(ps -axm -o rss=,pcpu=,comm= | head -1 | awk '{ n = split($3, a, "/"); printf "%dMB %s%%cpu %s", $1 / 1024, $2, a[n] }')
+          echo "$(date -u +%H:%M:%S) $vm swap_used=$swap top=[$top]"
+          sleep 30
+        done
+        EOF
+        # All sizes in MB; pageins/pageouts/swapins/swapouts are cumulative since boot
+        nohup bash "$RUNNER_TEMP/sample-memory.sh" > "$RUNNER_TEMP/memory.log" 2>&1 &
+
     - run: jt build_release_archives
+
+    - name: Show memory usage samples
+      if: always()
+      run: cat "$RUNNER_TEMP/memory.log"
