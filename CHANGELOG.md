@@ -1,3 +1,23 @@
+# 40.2.0
+
+New features:
+
+
+Bug fixes:
+
+
+Compatibility:
+
+
+Performance:
+
+
+Incompatible Changes:
+
+
+Memory Footprint:
+
+
 # 40.1.0
 
 New features:
@@ -95,9 +115,6 @@ Performance:
 Incompatible Changes:
 
 * Remove the experimental options `--interop-host`, `--symbol-to-proc-cache`, `--unpack-cache`, `--identity-cache`, `--context-identity-cache` and `--class-cache`, which had no effect (#4572, @eregon).
-
-Memory Footprint:
-
 
 # 40.0.0
 
