@@ -30,6 +30,7 @@ please add a ChangeLog entry with this format:
 ```
 
 See the [the ChangeLog](CHANGELOG.md) for examples.
+Keep the entry concise and in a single sentence. It should be easy to read for TruffleRuby users.
 
 This is the meaning of the sections in the ChangeLog:
 * New features: a big new feature or a new method provided by TruffleRuby which does not exist in CRuby (e.g. a new interop method).
