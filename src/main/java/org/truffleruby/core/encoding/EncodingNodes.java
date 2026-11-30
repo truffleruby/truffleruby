@@ -85,7 +85,7 @@ public abstract class EncodingNodes {
                 @Cached InlinedConditionProfile firstAsciiCompatProfile,
                 @Cached InlinedConditionProfile second7BitProfile,
                 @Cached InlinedConditionProfile secondAsciiCompatProfile,
-                @Cached(inline = false) TruffleString.GetByteCodeRangeNode codeRangeNode) {
+                @Cached TruffleString.GetByteCodeRangeNode codeRangeNode) {
             assert first.isCompatibleToUncached(firstEncoding.tencoding) &&
                     second.isCompatibleToUncached(secondEncoding.tencoding);
 
@@ -169,7 +169,7 @@ public abstract class EncodingNodes {
                 @Cached InlinedConditionProfile stringStringProfile,
                 @Cached InlinedConditionProfile incompatibleProfile,
                 @Cached InlinedConditionProfile objectStringProfile,
-                @Cached(inline = false) TruffleString.GetByteCodeRangeNode codeRangeNode,
+                @Cached TruffleString.GetByteCodeRangeNode codeRangeNode,
                 @Cached NegotiateCompatibleStringEncodingNode negotiateForStringsNode) {
             assert firstEncoding != null;
             assert secondEncoding != null;
@@ -234,10 +234,6 @@ public abstract class EncodingNodes {
     @Primitive(name = "encoding_compatible?")
     public abstract static class CompatibleQueryNode extends PrimitiveArrayArgumentsNode {
 
-        public static CompatibleQueryNode create() {
-            return EncodingNodesFactory.CompatibleQueryNodeFactory.create(null);
-        }
-
         @Specialization
         Object isCompatible(Object first, Object second,
                 @Cached NegotiateCompatibleEncodingNode negotiateCompatibleEncodingNode,
@@ -267,10 +263,6 @@ public abstract class EncodingNodes {
     // Like Primitive.encoding_ensure_compatible_str but returns nil if incompatible
     @Primitive(name = "strings_compatible?")
     public abstract static class AreStringsCompatibleNode extends PrimitiveArrayArgumentsNode {
-        public static AreStringsCompatibleNode create() {
-            return EncodingNodesFactory.AreStringsCompatibleNodeFactory.create(null);
-        }
-
         @Specialization
         Object areCompatible(Object first, Object second,
                 @Cached RubyStringLibrary libFirst,
@@ -504,7 +496,9 @@ public abstract class EncodingNodes {
     @Primitive(name = "encoding_get_encoding_by_index", lowerFixnum = 0)
     public abstract static class GetEncodingObjectByIndexNode extends PrimitiveArrayArgumentsNode {
 
-        @Specialization(guards = { "isSingleContext()", "index == cachedIndex" }, limit = "getCacheLimit()")
+        // A missing index is never cached, as a later dummy encoding can be defined with that index.
+        @Specialization(guards = { "isSingleContext()", "index == cachedIndex", "cachedEncoding != null" },
+                limit = "getCacheLimit()")
         RubyEncoding getEncoding(int index,
                 @Cached("index") int cachedIndex,
                 @Cached("getContext().getEncodingManager().getRubyEncoding(index)") RubyEncoding cachedEncoding) {
@@ -512,8 +506,9 @@ public abstract class EncodingNodes {
         }
 
         @Specialization(replaces = "getEncoding")
-        RubyEncoding getEncodingUncached(int index) {
-            return getContext().getEncodingManager().getRubyEncoding(index);
+        Object getEncodingUncached(int index) {
+            final RubyEncoding encoding = getContext().getEncodingManager().getRubyEncoding(index);
+            return encoding == null ? nil : encoding;
         }
 
         protected int getCacheLimit() {

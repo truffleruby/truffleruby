@@ -824,6 +824,59 @@ class TestThread < Test::Unit::TestCase
     end
   end
 
+  # Thread.handle_interrupt checks for interrupts after the block returns,
+  # before re-raising the jump (break/return/raise) that left the block.
+  # Running a signal handler there must not clobber ec->errinfo, which still
+  # holds the payload of that jump.
+  def test_handle_interrupt_with_return_and_trap_handler
+    omit "needs fork" unless Process.respond_to?(:fork)
+    omit "SIGUSR1 is not supported" unless Signal.list.key?("USR1")
+
+    assert_separately([], "#{<<~"begin;"}\n#{<<~'end;'}", timeout: 120)
+    begin;
+      trap(:USR1) do
+        begin
+          raise "entering a rescue clause clears errinfo"
+        rescue
+        end
+      end
+
+      def return_from_handle_interrupt(array)
+        array.each do |i|
+          Thread.handle_interrupt(Exception => :immediate) { return i }
+        end
+        nil
+      end
+
+      # Signal from another process: a thread of this process would only get
+      # scheduled a few times a second while the main thread spins.
+      pid = Process.pid
+      killer = fork do
+        begin
+          # Process.ppid changes if the parent crashes.
+          while Process.ppid == pid
+            Process.kill(:USR1, pid)
+            sleep 0.001
+          end
+        rescue Errno::ESRCH
+        end
+        exit!(0)
+      end
+
+      returned = nil
+      begin
+        500_000.times do
+          returned = return_from_handle_interrupt([1, 2, 3])
+          break unless returned == 1
+        end
+      ensure
+        Process.kill(:KILL, killer) rescue Errno::ESRCH
+        Process.waitpid(killer)
+      end
+      assert_equal(1, returned)
+    end;
+  end
+
   def test_handle_interrupt_blocking
     r = nil
     q = Thread::Queue.new
@@ -845,6 +898,40 @@ class TestThread < Test::Unit::TestCase
     }
     assert_raise(e) {q << true; th.join}
     assert_equal(:ok, r)
+  end
+
+  def test_handle_interrupt_masks_sigint
+    if /mswin|mingw/ =~ RUBY_PLATFORM
+      omit "SIGINT handling differs on Windows"
+    end
+
+    assert_in_out_err([], <<-INPUT, %w(outer false), [])
+      waiting = Thread::Queue.new
+      release = Thread::Queue.new
+      inner = false
+
+      Thread.new do
+        waiting.pop
+        Process.kill(:INT, Process.pid)
+        release.push(true)
+      end
+
+      begin
+        Thread.handle_interrupt(SignalException => :never) do
+          begin
+            waiting.push(true)
+            release.pop
+          rescue Interrupt
+            inner = true
+            raise
+          end
+        end
+      rescue Interrupt
+        puts "outer"
+      end
+
+      puts inner
+    INPUT
   end
 
   def test_handle_interrupt_and_io
@@ -1345,6 +1432,38 @@ q.pop
     t.join
   end
 
+  def test_thread_name_native
+    omit "requires /proc/self/task" unless File.directory?("/proc/self/task")
+    assert_separately([{'RUBY_MN_THREADS' => '0'}], "#{<<~"begin;"}\n#{<<~'end;'}")
+    begin;
+      t = Thread.start {sleep}
+      sleep 0.001 until t.stop?
+      t.name = "foo"
+      assert_equal "foo", File.read("/proc/self/task/#{t.native_thread_id}/comm").chomp
+      t.kill.join
+    end;
+  end
+
+  def test_thread_name_after_join
+    omit "requires /proc/self/task" unless File.directory?("/proc/self/task")
+    assert_separately([{'RUBY_MN_THREADS' => '0'}], "#{<<~"begin;"}\n#{<<~'end;'}")
+    begin;
+      tid = nil
+      t1 = Thread.new { tid = Thread.current.native_thread_id }
+      t1.join
+      # Wait for the native thread to exit so that t2 reuses its stack
+      sleep 0.001 while File.exist?("/proc/self/task/#{tid}")
+      q = Thread::Queue.new
+      t2 = Thread.new { q.pop }
+      sleep 0.001 until t2.stop?
+      t1.name = "foo"
+      assert_equal "foo", t1.name
+      assert_not_equal "foo", File.read("/proc/self/task/#{t2.native_thread_id}/comm").chomp, "[Bug #22471]"
+      q << nil
+      t2.join
+    end;
+  end
+
   def test_thread_invalid_name
     bug11756 = '[ruby-core:71774] [Bug #11756]'
     t = Thread.start {}
@@ -1652,7 +1771,7 @@ q.pop
 
   # [Bug #21926]
   def test_thread_join_during_finalizers
-    assert_separately([], "#{<<~"begin;"}\n#{<<~'end;'}", timeout: 30)
+    assert_separately([], "#{<<~"begin;"}\n#{<<~'end;'}", timeout: 60)
     begin;
       require 'open3'
 
@@ -1667,12 +1786,15 @@ q.pop
             stdin.close rescue nil
             stdout.close rescue nil
             stderr.close rescue nil
-            wait_thread.value
+            # On some GC implementations (e.g. mmtk), finalizers run as postponed
+            # jobs which can execute on any thread, including the wait_thread itself.
+            # Guard against joining the current thread.
+            wait_thread.value unless Thread.current == wait_thread
           end
         end
       end
 
-      50.times { ProcessWrapper.new }
+      20.times { ProcessWrapper.new }
       GC.stress = true
       1000.times { Object.new }
     end;

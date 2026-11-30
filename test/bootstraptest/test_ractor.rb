@@ -2247,6 +2247,38 @@ rescue NotImplementedError
 end
 }
 
+# A main Ractor thread waiting in Port#receive across fork must not leave
+# its waiter behind for a Ractor sending in the child
+assert_equal 'ok', %q{
+begin
+  port = Ractor::Port.new
+  th = Thread.new { port.receive }
+  Thread.pass until th.stop?
+  pid = fork {
+    q = Ractor::Port.new
+    t = Thread.new { q.receive }
+    Thread.pass until t.stop?
+    Ractor.new(q) { |q| q << :ok }.join
+    exit!(t.value == :ok)
+  }
+  status = nil
+  600.times { # 30s: generous for slow builds, but don't hang the suite
+    _, status = Process.waitpid2(pid, Process::WNOHANG)
+    break if status
+    sleep 0.05
+  }
+  unless status
+    Process.kill(:KILL, pid) # it may hang
+    _, status = Process.waitpid2(pid)
+  end
+  port << nil
+  th.join
+  status.success? ? "ok" : status
+rescue NotImplementedError
+  :ok
+end
+}
+
 # Creating classes inside of Ractors
 # [Bug #18119]
 assert_equal 'ok', %q{
@@ -2554,3 +2586,24 @@ rescue ThreadError => e
   end
 end
 RUBY
+
+# Concurrent super calls with keyword arguments must not race on the
+# callinfo kwarg reference count. [Bug #22075]
+assert_equal 'ok', %q{
+  class Base
+    def foo(a:, b:, c:) = a
+  end
+
+  class Sub < Base
+    def foo(a:, b:, c:) = super(a: a, b: b, c: c)
+  end
+
+  4.times.map do
+    Ractor.new do
+      obj = Sub.new
+      100_000.times { obj.foo(a: 1, b: 2, c: 3) }
+    end
+  end.each(&:join)
+
+  :ok
+}

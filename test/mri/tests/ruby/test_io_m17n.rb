@@ -868,6 +868,17 @@ EOT
          proc {|r| assert_equal("\xa4\xa2\xa4\xa4\xa4\xa6\n".force_encoding("euc-jp"), r.gets(9)) })
   end
 
+  def test_gets_rs_char_boundary
+    str = "\xa2\xa4\xa4\xa2\xa4\xa4\xa4\xa6\xa4\xa8\xa4\xaa".force_encoding("euc-jp")
+    rs = "\xa4\xa4".force_encoding("euc-jp")
+    pipe("euc-jp",
+         proc {|w| w << str; w.close },
+         proc {|r| assert_equal("\xa2\xa4\xa4\xa2\xa4\xa4".force_encoding("euc-jp"), r.gets(rs)) })
+    pipe("euc-jp",
+         proc {|w| w << str; w.close },
+         proc {|r| assert_equal("\xa2\xa4\xa4\xa2".force_encoding("euc-jp"), r.gets(rs, 3)) })
+  end
+
   def test_gets_invalid
     before = "\u{3042}\u{3044}"
     invalid = "\x80".force_encoding("utf-8")
@@ -2284,6 +2295,28 @@ EOT
       }
       assert_equal(Encoding::UTF_8, enc)
       assert_equal("abc", File.binread("test"))
+    }
+  end
+
+  def test_read_utf16le_invalid_surrogate_split_across_reads
+    # The converter may hold readagain bytes from the previous fill;
+    # fill_cbuf must not put those back into rbuf.
+    with_pipe("UTF-16LE:UTF-8") {|r, w|
+      w.write("\x00\xD8\x41".b)
+      t = Thread.new {
+        sleep 0.1
+        w.write("\x00\x42\x00\x0a\x00".b)
+        w.close
+      }
+      begin
+        e = assert_raise(Encoding::InvalidByteSequenceError) { r.gets }
+        assert_equal("\x00\xD8".b, e.error_bytes)
+        assert_equal("\x41\x00".b, e.readagain_bytes)
+        assert_equal("AB\n", r.gets)
+        assert_nil(r.gets)
+      ensure
+        t.join
+      end
     }
   end
 

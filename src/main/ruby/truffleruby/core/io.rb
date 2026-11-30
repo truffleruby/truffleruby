@@ -228,6 +228,13 @@ class IO
       end
     end
 
+    # Returns up to +count+ bytes from the +start+ of the buffer without removing them.
+    def peek(count)
+      TruffleRuby.synchronized(self) do
+        Primitive.string_from_bytearray(@storage, @start, Primitive.min(count, size), Encoding::BINARY)
+      end
+    end
+
     # Returns +count+ bytes from the +start+ of the buffer as a new String.
     # If +count+ is +nil+, returns all available bytes in the buffer.
     def shift(count = nil, encoding = Encoding::BINARY)
@@ -337,7 +344,10 @@ class IO
   end
 
   def self.binread(file, length = nil, offset = 0)
-    raise ArgumentError, "Negative length #{length} given" if !Primitive.nil?(length) && length < 0
+    unless Primitive.nil?(length)
+      length = Primitive.rb_num2long(length)
+      raise ArgumentError, "Negative length #{length} given" if length < 0
+    end
 
     File.open(file, 'r', encoding: 'ascii-8bit:-') do |f|
       f.seek(offset)
@@ -460,7 +470,14 @@ class IO
     when nil
       # do nothing
     else
-      separator = Primitive.convert_with_to_str(separator)
+      # Like extract_getline_args() in CRuby, a single argument that does not convert to a String is the limit
+      str = Truffle::Type.rb_check_convert_type(separator, String, :to_str)
+      if Primitive.nil?(str) && Primitive.undefined?(limit)
+        limit = separator
+        separator = $/
+      else
+        separator = str || Primitive.convert_with_to_str(separator)
+      end
     end
 
     limit = nil if Primitive.undefined?(limit)
@@ -617,14 +634,17 @@ class IO
     cmd, mode = args
     mode ||= 'r'
 
-    if Primitive.is_a?(cmd, Array)
+    # Like rb_io_popen() in CRuby, a command which converts with #to_ary is the command and its arguments,
+    # and the given Array is not modified
+    if cmd_array = Truffle::Type.rb_check_convert_type(cmd, Array, :to_ary)
+      cmd = cmd_array
       if sub_env = Truffle::Type.try_convert(cmd.first, Hash, :to_hash)
         env = sub_env unless env
-        cmd.shift
+        cmd = cmd.drop(1)
       end
 
       if exec_options = Truffle::Type.try_convert(cmd.last, Hash, :to_hash)
-        cmd.pop
+        cmd = cmd[0...-1]
       end
     end
 
@@ -1041,6 +1061,7 @@ class IO
           @separator = "\n\n"
           @skip = 10
         end
+        @binary_separator = @separator.b
 
         if @limit
           read_to_separator_with_limit(&block)
@@ -1116,7 +1137,7 @@ class IO
           search_offset = last_scan_end - separator_byte_size
           search_offset = 0 if search_offset < 0
 
-          found_byte_index = Primitive.string_byte_index(str, @separator.b, Encoding::BINARY, search_offset)
+          found_byte_index = Primitive.string_byte_index(str, @binary_separator, Encoding::BINARY, search_offset)
 
           if found_byte_index
             offset = found_byte_index + @separator.bytesize
@@ -1155,7 +1176,7 @@ class IO
         available = @buffer.fill_from @io, @skip
         break unless available > 0
 
-        if count = @buffer.find(@separator)
+        if count = (find_separator_across_reads(str) unless str.empty?) || @buffer.find(@separator)
           bytes = Primitive.min(count, wanted)
           str << @buffer.shift(bytes)
 
@@ -1164,7 +1185,7 @@ class IO
           str = +''
           wanted = limit
         else
-          if wanted < available
+          if wanted <= available
             str << @buffer.shift(wanted)
             str = @buffer.read_to_char_boundary(@io, str)
 
@@ -1180,6 +1201,18 @@ class IO
       end
 
       yield prepare_read_string(str) unless str.empty?
+    end
+
+    # A multi-byte separator can start in the bytes already read into +str+ and end in
+    # the buffer. Returns the number of buffer bytes up to the end of such a separator.
+    private def find_separator_across_reads(str)
+      separator_byte_size = @separator.bytesize
+      return nil if separator_byte_size == 1
+
+      tail_size = Primitive.min(str.bytesize, separator_byte_size - 1)
+      joined = str.byteslice(str.bytesize - tail_size, tail_size) << @buffer.peek(separator_byte_size - 1)
+      index = Primitive.string_byte_index(joined, @binary_separator, Encoding::BINARY, 0)
+      index + separator_byte_size - tail_size if index
     end
 
     # Method G
@@ -1701,6 +1734,7 @@ class IO
   def printf(fmt, *args)
     fmt = Primitive.convert_with_to_str(fmt)
     write sprintf(fmt, *args)
+    nil
   end
   Primitive.always_split self, :printf
 
@@ -1715,13 +1749,15 @@ class IO
 
   def read(length = nil, buffer = nil)
     ensure_open_and_readable
+
+    unless Primitive.nil?(length)
+      length = Primitive.rb_num2long(length)
+      raise ArgumentError, "negative length #{length} given" if length < 0
+    end
+
     buffer = Primitive.convert_with_to_str(buffer) if buffer
 
-    case length
-    when 0
-      buffer&.clear
-      return ''.b
-    when nil
+    if Primitive.nil?(length)
       str = IO.read_encode self, read_all
       return str unless buffer
 
@@ -1730,12 +1766,15 @@ class IO
       return buffer.replace(str)
     end
 
+    if length == 0
+      buffer&.clear
+      return ''.b
+    end
+
     if @ibuffer.exhausted?
       buffer.clear if buffer
       return nil
     end
-
-    raise ArgumentError, "negative length #{length} given" if length < 0
 
     str = +''
     needed = length
@@ -1792,6 +1831,7 @@ class IO
   # If the read buffer is not empty, read_nonblock reads from the
   # buffer like readpartial. In this case, read(2) is not called.
   def read_nonblock(size, buffer = nil, exception: true)
+    size = Primitive.rb_num2long(size)
     raise ArgumentError, 'illegal read size' if size < 0
     Truffle::Type.rb_bool_expected(exception, 'exception')
     ensure_open_and_readable
@@ -1917,6 +1957,7 @@ class IO
   # The later means that readpartial is nonblocking-flag insensitive. It
   # blocks on the situation IO#sysread causes Errno::EAGAIN as if the fd is blocking mode.
   def readpartial(size, buffer = nil)
+    size = Primitive.rb_num2long(size)
     raise ArgumentError, 'negative string size' unless size >= 0
     ensure_open_and_readable
 
@@ -2241,6 +2282,7 @@ class IO
   #  @todo  Improve reading into provided buffer.
   #
   def sysread(number_of_bytes, buffer = nil)
+    number_of_bytes = Primitive.rb_num2long(number_of_bytes)
     raise ArgumentError, 'negative length given' if number_of_bytes < 0
     ensure_open_and_readable
     flush
@@ -2252,8 +2294,7 @@ class IO
       return buffer || ''.b
     end
 
-    str, errno = Truffle::POSIX.read_string(self, number_of_bytes)
-    Errno.handle_errno(errno) unless errno == 0
+    str = Truffle::POSIX.read_string_at_least_one_byte(self, number_of_bytes)
 
     if Primitive.nil? str
       buffer.clear if buffer
@@ -2406,6 +2447,7 @@ class IO
       # args.size == 2 and neither are symbols
       # This is the fast path and the new interface:
       events, timeout = *args
+      events = Primitive.rb_num2int(events)
       raise ArgumentError, 'Events must be positive integer!' if events <= 0
       res = Truffle::IOOperations.poll(self, events, timeout)
       # return events as bit mask

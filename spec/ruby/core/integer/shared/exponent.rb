@@ -70,13 +70,50 @@ describe :integer_exponent, shared: true do
       end
     end
 
+    it "returns an Integer for 1 and -1 raised to a negative power" do
+      1.send(@method, -1).should.eql?(1)
+      1.send(@method, -4).should.eql?(1)
+      (-1).send(@method, -1).should.eql?(-1)
+      (-1).send(@method, -2).should.eql?(1)
+      (-1).send(@method, -3).should.eql?(-1)
+      (-1).send(@method, -4611686018427387904).should.eql?(1)
+      (-1).send(@method, -4611686018427387905).should.eql?(-1)
+    end
+
     it "raises a ZeroDivisionError for 0 ** -1" do
       -> { 0.send(@method, -1) }.should.raise(ZeroDivisionError)
       -> { 0.send(@method, Rational(-1, 1)) }.should.raise(ZeroDivisionError)
+      -> { 0.send(@method, -bignum_value) }.should.raise(ZeroDivisionError)
     end
 
     it "returns Float::INFINITY for 0 ** -1.0" do
       0.send(@method, -1.0).should == Float::INFINITY
+    end
+
+    it "returns 1.0 for 1 raised to an infinite or NaN power" do
+      1.send(@method, Float::INFINITY).should.eql?(1.0)
+      1.send(@method, -Float::INFINITY).should.eql?(1.0)
+      1.send(@method, Float::NAN).should.eql?(1.0)
+    end
+
+    it "returns 0.0 for 0 raised to a NaN power" do
+      0.send(@method, Float::NAN).should.eql?(0.0)
+    end
+
+    it "returns a Float when negative and raised to an infinite power" do
+      (-1).send(@method, Float::INFINITY).should.eql?(1.0)
+      (-1).send(@method, -Float::INFINITY).should.eql?(1.0)
+      (-2).send(@method, Float::INFINITY).should.eql?(Float::INFINITY)
+      (-2).send(@method, -Float::INFINITY).should.eql?(0.0)
+    end
+
+    it "returns a Complex with NaN parts when negative and raised to a NaN power" do
+      [-1, -2, -bignum_value].each do |base|
+        result = base.send(@method, Float::NAN)
+        result.should.is_a?(Complex)
+        result.real.should.nan?
+        result.imag.should.nan?
+      end
     end
 
     it "raises a TypeError when given a non-numeric power" do

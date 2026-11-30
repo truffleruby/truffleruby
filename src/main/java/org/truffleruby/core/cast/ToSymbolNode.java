@@ -33,14 +33,6 @@ import org.truffleruby.language.library.RubyStringLibrary;
 @ImportStatic(StringOperations.class)
 public abstract class ToSymbolNode extends RubyBaseNode {
 
-    public final RubySymbol executeCached(Object object) {
-        return execute(this, object);
-    }
-
-    public static RubySymbol executeUncached(Object object) {
-        return ToSymbolNodeGen.getUncached().execute(null, object);
-    }
-
     public abstract RubySymbol execute(Node node, Object object);
 
     @Specialization
@@ -70,7 +62,7 @@ public abstract class ToSymbolNode extends RubyBaseNode {
     @Specialization(guards = { "!isRubySymbol(object)", "!isString(object)", "isNotRubyString(object)" })
     static RubySymbol toStr(Node node, Object object,
             @Cached InlinedBranchProfile errorProfile,
-            @Cached(inline = false) DispatchNode toStrNode,
+            @Cached DispatchNode toStrNode,
             @Cached @Exclusive RubyStringLibrary strings,
             @Cached @Exclusive StringToSymbolNode stringToSymbolNode) {
         var coerced = toStrNode.call(

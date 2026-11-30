@@ -284,6 +284,14 @@ describe "C-API Array function" do
       end
       b.should == [1.5, 2.5, 3.5]
     end
+
+    it "allows the array to grow after its C array was accessed" do
+      a = [1, 2, 3]
+      # Accessing RARRAY_PTR is what moves the elements to native memory.
+      @s.RARRAY_PTR_iterate(a) { |e| }
+      a.concat((4..100).to_a)
+      a.should == (1..100).to_a
+    end
   end
 
   describe "RARRAY_LEN" do
@@ -453,6 +461,30 @@ describe "C-API Array function" do
       ary = [1,2]
       @s.rb_ary_freeze(ary)
       ary.frozen?.should == true
+    end
+  end
+
+  describe "rb_ary_resize" do
+    it "removes the elements at the end when shrinking and returns the array" do
+      array = [1, 2, 3, 4]
+      @s.rb_ary_resize(array, 2).should.equal?(array)
+      array.should == [1, 2]
+    end
+
+    it "appends nil elements when growing" do
+      array = [1, 2]
+      @s.rb_ary_resize(array, 4).should.equal?(array)
+      array.should == [1, 2, nil, nil]
+    end
+
+    it "does nothing if the array already has that length" do
+      array = [1, 2]
+      @s.rb_ary_resize(array, 2).should.equal?(array)
+      array.should == [1, 2]
+    end
+
+    it "raises a FrozenError if the array is frozen" do
+      -> { @s.rb_ary_resize([1, 2].freeze, 1) }.should.raise(FrozenError)
     end
   end
 

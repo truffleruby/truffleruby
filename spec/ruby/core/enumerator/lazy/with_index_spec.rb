@@ -49,11 +49,39 @@ describe "Enumerator::Lazy#with_index" do
     result.should == [[0,0],[2,1],[4,2]]
   end
 
+  it "passes on the elements and not the block results when given a block" do
+    (0..Float::INFINITY).lazy.with_index { |i, idx| i * idx }.first(3).should == [0, 1, 2]
+    (10..12).lazy.with_index(1) { |i, idx| i * idx }.map { |i| i + 1 }.to_a.should == [11, 12, 13]
+  end
+
   it "resets after a new call to each" do
     enum = (0..2).lazy.with_index.map { |i, idx| [i, idx] }
     result = []
     enum.each { |i, idx| result << [i, idx] }
     enum.each { |i, idx| result << [i, idx] }
     result.should == [[0,0], [1,1], [2,2], [0,0], [1,1], [2,2]]
+  end
+
+  it "passes the element and the index as two values to a later method in the chain" do
+    args = []
+    (10..11).lazy.with_index.map { |*a| args << a }.force
+    args.should == [[10, 0], [11, 1]]
+
+    args = nil
+    Enumerator.new { |y| y.yield 1, 2 }.lazy.with_index.select { true }.map { |*a| args = a }.force
+    args.should == [[1, 2], 0]
+  end
+
+  it "yields the element and the index as an Array when not followed by a lazy method" do
+    args = nil
+    [10].lazy.with_index.each { |*a| args = a }
+    args.should == [[10, 0]]
+    (10..11).lazy.with_index(1).to_a.should == [[10, 1], [11, 2]]
+  end
+
+  it "passes the element on as a single value when given a block" do
+    args = nil
+    Enumerator.new { |y| y.yield 1, 2 }.lazy.with_index { }.map { |*a| args = a }.force
+    args.should == [[1, 2]]
   end
 end

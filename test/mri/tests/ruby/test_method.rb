@@ -544,6 +544,12 @@ class TestMethod < Test::Unit::TestCase
     c5.extend(m)
     c6 = Class.new(c5)
     assert_equal("#<Method: #<Class:#{c6.inspect}>(#{m.inspect})#prep(prepend)() #{__FILE__}:#{line_no}>", c6.method(:prep).inspect, bug17428)
+
+    mod = Module.new { def foo; end }; line_no = __LINE__
+    cls = Class.new { include mod }
+    o = cls.new
+    assert_equal("#<Method: #{mod.inspect}#foo() #{__FILE__}:#{line_no}>",
+                 o.method(:foo).unbind.bind(o).inspect, "[ruby-core:126737] [Bug #22321]")
   end
 
   def test_callee_top_level
@@ -965,6 +971,16 @@ class TestMethod < Test::Unit::TestCase
     assert_raise(NameError, feature8391) {o.singleton_method(:foo)}
     m = assert_nothing_raised(NameError, feature8391) {break o.singleton_method(:bar)}
     assert_equal(:bar, m.call, feature8391)
+  end
+
+  def test_singleton_method_not_interned_name
+    # [Bug #22535]
+    name = "never_interned_singleton_method_#{rand(1 << 40)}"
+    [Object.new, Object.new.tap(&:singleton_class)].each do |obj|
+      e = assert_raise(NameError) {obj.singleton_method(name)}
+      assert_equal(name, e.name.to_s)
+      assert_include(e.message, "undefined singleton method '#{name}'")
+    end
   end
 
   def test_singleton_method_prepend

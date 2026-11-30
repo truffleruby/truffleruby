@@ -238,7 +238,7 @@ public abstract class KernelNodes {
         @Specialization
         static boolean refEqualOrEql(Node node, Object a, Object b,
                 @Cached ReferenceEqualNode referenceEqual,
-                @Cached(inline = false) DispatchNode eql,
+                @Cached DispatchNode eql,
                 @Cached BooleanCastNode booleanCast) {
             return referenceEqual.execute(node, a, b) || booleanCast.execute(node, eql.call(a, "eql?", b));
         }
@@ -363,20 +363,23 @@ public abstract class KernelNodes {
         }
     }
 
-    @CoreMethod(names = "__callee__", isModuleFunction = true)
-    public abstract static class CalleeNameNode extends CoreMethodArrayArgumentsNode {
+    @GenerateUncached
+    @CoreMethod(names = "__callee__", isModuleFunction = true, alwaysInlined = true)
+    public abstract static class CalleeNameNode extends AlwaysInlinedMethodNode {
 
         @Specialization
-        Object calleeName() {
+        Object calleeName(Frame callerFrame, Object self, Object[] rubyArgs, RootCallTarget target,
+                @Cached ToSymbolNode toSymbolNode,
+                @Cached InlinedConditionProfile moduleBodyProfile) {
+            needCallerFrame(callerFrame, target);
             // the "called name" of a method.
-            final InternalMethod callingMethod = getContext().getCallStack().getCallingMethod();
-            assert callingMethod != null;
+            final InternalMethod callingMethod = RubyArguments.getMethod(callerFrame);
 
-            if (callingMethod.getSharedMethodInfo().isModuleBody()) {
+            if (moduleBodyProfile.profile(this, callingMethod.getSharedMethodInfo().isModuleBody())) {
                 return nil;
             }
 
-            return getSymbol(callingMethod.getName());
+            return toSymbolNode.execute(this, callingMethod.getName());
         }
     }
 
@@ -842,12 +845,6 @@ public abstract class KernelNodes {
     @CoreMethod(names = "hash")
     public abstract static class HashNode extends CoreMethodArrayArgumentsNode {
 
-        public static HashNode create() {
-            return KernelNodesFactory.HashNodeFactory.create(null);
-        }
-
-        public abstract Object execute(Object value);
-
         @Specialization
         long hashBoolean(boolean value) {
             return HashOperations.hashBoolean(value, getContext(), this);
@@ -1198,20 +1195,23 @@ public abstract class KernelNodes {
         }
     }
 
-    @CoreMethod(names = "__method__", isModuleFunction = true)
-    public abstract static class MethodNameNode extends CoreMethodArrayArgumentsNode {
+    @GenerateUncached
+    @CoreMethod(names = "__method__", isModuleFunction = true, alwaysInlined = true)
+    public abstract static class MethodNameNode extends AlwaysInlinedMethodNode {
 
         @Specialization
-        Object methodName() {
+        Object methodName(Frame callerFrame, Object self, Object[] rubyArgs, RootCallTarget target,
+                @Cached ToSymbolNode toSymbolNode,
+                @Cached InlinedConditionProfile moduleBodyProfile) {
+            needCallerFrame(callerFrame, target);
             // the "original/definition name" of the method.
-            final InternalMethod internalMethod = getContext().getCallStack().getCallingMethod();
-            assert internalMethod != null;
+            final var info = RubyArguments.getMethod(callerFrame).getSharedMethodInfo();
 
-            if (internalMethod.getSharedMethodInfo().isModuleBody()) {
+            if (moduleBodyProfile.profile(this, info.isModuleBody())) {
                 return nil;
             }
 
-            return getSymbol(internalMethod.getSharedMethodInfo().getMethodName());
+            return toSymbolNode.execute(this, info.getMethodName());
         }
 
     }
@@ -1461,26 +1461,8 @@ public abstract class KernelNodes {
         }
     }
 
-    @CoreMethod(names = "set_trace_func", isModuleFunction = true, required = 1)
-    public abstract static class SetTraceFuncNode extends CoreMethodArrayArgumentsNode {
-
-        @Specialization
-        Object setTraceFunc(Nil traceFunc) {
-            getContext().getTraceManager().setTraceFunc(null);
-            return nil;
-        }
-
-        @Specialization
-        RubyProc setTraceFunc(RubyProc traceFunc) {
-            getContext().getTraceManager().setTraceFunc(traceFunc);
-            return traceFunc;
-        }
-    }
-
     @CoreMethod(names = "singleton_class")
     public abstract static class SingletonClassMethodNode extends CoreMethodArrayArgumentsNode {
-
-        public abstract RubyClass executeSingletonClass(Object self);
 
         @Specialization
         RubyClass singletonClass(Object self,
@@ -1688,8 +1670,7 @@ public abstract class KernelNodes {
                 @Cached("format.asTruffleStringUncached(encoding.tencoding)") TruffleString cachedFormat,
                 @Cached("encoding") RubyEncoding cachedEncoding,
                 @Cached("arguments.length") int cachedArgumentsLength,
-                @Cached(value = "create(compileFormat(cachedFormat, cachedEncoding, arguments, isDebug, node))",
-                        inline = false) DirectCallNode callPackNode,
+                @Cached("create(compileFormat(cachedFormat, cachedEncoding, arguments, isDebug, node))") DirectCallNode callPackNode,
                 @Cached StringHelperNodes.EqualSameEncodingNode equalNode) {
             return (BytesResult) callPackNode.call(new Object[]{ arguments, arguments.length, null });
         }
@@ -1697,7 +1678,7 @@ public abstract class KernelNodes {
         @Specialization(replaces = "formatCached")
         static BytesResult formatUncached(
                 Node node, AbstractTruffleString format, RubyEncoding encoding, Object[] arguments, boolean isDebug,
-                @Cached(inline = false) IndirectCallNode callPackNode) {
+                @Cached IndirectCallNode callPackNode) {
             return (BytesResult) callPackNode.call(
                     compileFormat(format, encoding, arguments, isDebug, node),
                     new Object[]{ arguments, arguments.length, null });

@@ -37,7 +37,6 @@ import com.oracle.truffle.api.strings.TruffleString.ByteIndexOfStringNode;
 import org.truffleruby.RubyContext;
 import org.truffleruby.annotations.CoreMethod;
 import org.truffleruby.builtins.CoreMethodArrayArgumentsNode;
-import org.truffleruby.builtins.CoreMethodNode;
 import org.truffleruby.annotations.CoreModule;
 import org.truffleruby.annotations.Primitive;
 import org.truffleruby.builtins.PrimitiveArrayArgumentsNode;
@@ -182,8 +181,6 @@ public abstract class ModuleNodes {
     @CoreMethod(names = "<", required = 1)
     public abstract static class IsSubclassOfNode extends CoreMethodArrayArgumentsNode {
 
-        public abstract Object executeIsSubclassOf(VirtualFrame frame, RubyModule self, Object other);
-
         @TruffleBoundary
         @Specialization
         Object isSubclassOf(RubyModule self, RubyModule other) {
@@ -238,8 +235,6 @@ public abstract class ModuleNodes {
     @CoreMethod(names = ">", required = 1)
     public abstract static class IsSuperclassOfNode extends CoreMethodArrayArgumentsNode {
 
-        public abstract Object executeIsSuperclassOf(VirtualFrame frame, RubyModule self, Object other);
-
         @TruffleBoundary
         @Specialization
         Object isSuperclassOf(RubyModule self, RubyModule other) {
@@ -267,8 +262,6 @@ public abstract class ModuleNodes {
 
     @CoreMethod(names = ">=", required = 1)
     public abstract static class IsSuperclassOfOrEqualToNode extends CoreMethodArrayArgumentsNode {
-
-        public abstract Object executeIsSuperclassOfOrEqualTo(VirtualFrame frame, RubyModule self, Object other);
 
         @TruffleBoundary
         @Specialization
@@ -383,7 +376,7 @@ public abstract class ModuleNodes {
 
         @Override
         public RubyNode cloneUninitialized() {
-            return new AliasKeywordNode(newName, oldName).copyFlags(this);
+            return new AliasKeywordNode(newName.cloneUninitialized(), oldName.cloneUninitialized()).copyFlags(this);
         }
 
     }
@@ -953,6 +946,37 @@ public abstract class ModuleNodes {
         }
     }
 
+    /** Looks up a constant in the module itself, like rb_const_search() without recursion in CRuby. Unlike
+     * {@code Module#const_get}, it never calls {@code #const_missing}, not even when an autoload does not define the
+     * constant, so it is safe to use with names from untrusted input. Returns {@code undefined} if the name is not a
+     * valid constant name or the constant is not defined. */
+    @Primitive(name = "module_const_search")
+    public abstract static class ConstSearchNode extends PrimitiveArrayArgumentsNode {
+        @Specialization
+        Object constSearch(RubyModule module, Object nameObject,
+                @Cached NameToJavaStringNode nameToJavaStringNode,
+                @Cached GetConstantNode getConstantNode,
+                @Cached InlinedConditionProfile notFoundProfile) {
+            final String name = nameToJavaStringNode.execute(this, nameObject);
+            final LookupConstantInterface lookup = ConstSearchNode::lookupConstantIfValidName;
+            final Object value = getConstantNode.lookupAndResolveConstant(LexicalScope.IGNORE, module, name, false,
+                    lookup, false);
+            return notFoundProfile.profile(this, value == null) ? FAILURE : value;
+        }
+
+        @TruffleBoundary
+        private static RubyConstant lookupConstantIfValidName(Node node, LexicalScope lexicalScope, RubyModule module,
+                String name, boolean checkName) {
+            if (!Identifiers.isValidConstantName(name)) {
+                return null;
+            }
+
+            return ModuleOperations
+                    .lookupConstantWithInherit(getContext(node), module, name, false, node, false)
+                    .getConstant();
+        }
+    }
+
     @GenerateCached(false)
     @GenerateInline
     @ReportPolymorphism // inline cache
@@ -1134,7 +1158,7 @@ public abstract class ModuleNodes {
         @Specialization(guards = "strings.isRubyString(this, name)", limit = "1")
         @TruffleBoundary
         static Object constSourceLocation(Node node, RubyModule module, Object name, boolean inherit,
-                @Cached(inline = false) @Shared TruffleString.FromJavaStringNode fromJavaStringNode,
+                @Cached @Shared TruffleString.FromJavaStringNode fromJavaStringNode,
                 @Cached RubyStringLibrary strings) {
             final ConstantLookupResult lookupResult = ModuleOperations
                     .lookupScopedConstant(getContext(node), module, StringOperations.getJavaString(name), inherit, node,
@@ -1146,7 +1170,7 @@ public abstract class ModuleNodes {
         @Specialization
         @TruffleBoundary
         static Object constSourceLocation(Node node, RubyModule module, RubySymbol name, boolean inherit,
-                @Cached(inline = false) @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
+                @Cached @Shared TruffleString.FromJavaStringNode fromJavaStringNode) {
             final ConstantLookupResult lookupResult = ModuleOperations
                     .lookupConstantWithInherit(getContext(node), module, name.getString(), inherit, node, true);
 
@@ -1296,14 +1320,14 @@ public abstract class ModuleNodes {
             final InternalMethod internalMethod = method.method;
 
             if (!ModuleOperations.canBindMethodTo(internalMethod, module)) {
-                final RubyModule declaringModule = internalMethod.getDeclaringModule();
-                if (RubyGuards.isSingletonClass(declaringModule)) {
+                final RubyModule owner = internalMethod.getOwner();
+                if (RubyGuards.isSingletonClass(owner)) {
                     throw new RaiseException(getContext(), coreExceptions().typeError(
                             "can't bind singleton method to a different class",
                             this));
                 } else {
                     throw new RaiseException(getContext(), coreExceptions().typeError(
-                            "class must be a subclass of " + declaringModule.fields.getName(),
+                            "class must be a subclass of " + owner.fields.getName(),
                             this));
                 }
             }
@@ -1316,8 +1340,8 @@ public abstract class ModuleNodes {
                 MaterializedFrame callerFrame) {
             final InternalMethod internalMethod = method.method;
             if (!ModuleOperations.canBindMethodTo(internalMethod, module)) {
-                final RubyModule declaringModule = internalMethod.getDeclaringModule();
-                if (RubyGuards.isSingletonClass(declaringModule)) {
+                final RubyModule owner = internalMethod.getOwner();
+                if (RubyGuards.isSingletonClass(owner)) {
                     throw new RaiseException(getContext(), coreExceptions().typeError(
                             "can't bind singleton method to a different class",
                             this));
@@ -1326,7 +1350,7 @@ public abstract class ModuleNodes {
                             getContext(),
                             coreExceptions().typeError(
                                     "bind argument must be a subclass of " +
-                                            declaringModule.fields.getName(),
+                                            owner.fields.getName(),
                                     this));
                 }
             }
@@ -1619,26 +1643,30 @@ public abstract class ModuleNodes {
 
     @Primitive(name = "caller_nesting")
     public abstract static class CallerNestingNode extends PrimitiveArrayArgumentsNode {
-        @Specialization
-        RubyArray nesting(
-                @Cached NestingNode nestingNode) {
-            return nestingNode.execute();
-        }
-    }
-
-    @CoreMethod(names = "nesting", onSingleton = true)
-    public abstract static class NestingNode extends CoreMethodNode {
-
-        public abstract RubyArray execute();
-
         @TruffleBoundary
         @Specialization
         RubyArray nesting() {
-            final List<RubyModule> modules = new ArrayList<>();
+            final Frame callerFrame = getContext().getCallStack().getCallerFrame(FrameAccess.READ_ONLY);
+            final InternalMethod method = RubyArguments.tryGetMethod(callerFrame);
+            final LexicalScope lexicalScope = method == null ? null : method.getLexicalScope();
+            return createArray(NestingNode.nesting(lexicalScope, coreLibrary().objectClass));
+        }
+    }
 
-            InternalMethod method = getContext().getCallStack().getCallingMethod();
-            LexicalScope lexicalScope = method == null ? null : method.getLexicalScope();
-            RubyClass objectClass = coreLibrary().objectClass;
+    @GenerateUncached
+    @CoreMethod(names = "nesting", onSingleton = true, alwaysInlined = true)
+    public abstract static class NestingNode extends AlwaysInlinedMethodNode {
+
+        @Specialization
+        RubyArray nesting(Frame callerFrame, Object self, Object[] rubyArgs, RootCallTarget target) {
+            needCallerFrame(callerFrame, target);
+            final LexicalScope lexicalScope = RubyArguments.getMethod(callerFrame).getLexicalScope();
+            return createArray(nesting(lexicalScope, coreLibrary().objectClass));
+        }
+
+        @TruffleBoundary
+        static Object[] nesting(LexicalScope lexicalScope, RubyClass objectClass) {
+            final List<RubyModule> modules = new ArrayList<>();
 
             while (lexicalScope != null) {
                 final RubyModule enclosing = lexicalScope.getLiveModule();
@@ -1649,7 +1677,7 @@ public abstract class ModuleNodes {
                 lexicalScope = lexicalScope.getParent();
             }
 
-            return createArray(modules.toArray());
+            return modules.toArray();
         }
     }
 

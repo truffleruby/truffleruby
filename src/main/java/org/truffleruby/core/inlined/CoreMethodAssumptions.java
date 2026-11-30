@@ -19,6 +19,7 @@ import com.oracle.truffle.api.Assumption;
 import com.oracle.truffle.api.nodes.Node;
 import org.truffleruby.RubyContext;
 import org.truffleruby.RubyLanguage;
+import org.truffleruby.annotations.CoreMethod;
 import org.truffleruby.core.CoreLibrary;
 import org.truffleruby.core.klass.RubyClass;
 import org.truffleruby.core.method.MethodEntry;
@@ -47,16 +48,26 @@ import org.truffleruby.language.methods.InternalMethod;
  * as possible to save on footprint. In trivial cases it is better to inline the logic directly (e.g. for Integer#==
  * with two int's).
  * <p>
- * Two strategies are used to check method re-definition.
- * <li>If the class is a leaf class (there cannot be instances of a subclass of that class), then we only need to check
- * the receiver is an instance of that class and register an Assumption for the given method name (see
- * {@link ModuleFields#registerAssumption}). In such cases the method must be public as we do not check visibility.</li>
- * <li>Otherwise, we need to do a method lookup and verify the method that would be called is the standard definition we
- * expect.</li>
+ * An {@link InlinedOperationNode} should only be used when the class of the receiver is a leaf class (there cannot be
+ * instances of a subclass of that class), e.g. Integer, Float, NilClass or Symbol. Then we only need to check the
+ * receiver is an instance of that class and register an Assumption for the given method name (see
+ * {@link ModuleFields#registerAssumption}) to check method re-definition, which avoids the method lookup. In such cases
+ * the method must be public as we do not check visibility.
  * <p>
- * Every specialization should use {@code assumptions = "assumptions",} to check at least the tracing Assumption. When
- * adding a new node, it is a good idea to add a debug print in the non-inlined method and try calling it with and
- * without a {@code set_trace_func proc{};} before to see if the inlined version is used correctly. */
+ * Otherwise, a method lookup is needed to verify the method that would be called is the standard definition we expect.
+ * In that case an {@link AlwaysInlinedMethodNode} should be used instead: it is also executed in the caller without
+ * going through a CallTarget and it avoids duplicating the logic of the core method in two places (the inlined node and
+ * the {@link CoreMethod} node).
+ * <p>
+ * Every specialization should use {@code assumptions = "assumptions",} to check at least the tracing Assumption
+ * ({@link RubyLanguage#cCallTracingUnusedAssumption}). When adding a new node, it is a good idea to add a debug print
+ * in the non-inlined method and try calling it with and without a {@code set_trace_func proc{};} before to see if the
+ * inlined version is used correctly.
+ * <p>
+ * IMPORTANT: Inlined operations may only target core methods defined in Java (marked by {@link CoreMethod}), never core
+ * methods defined in Ruby. The tracing Assumption is only invalidated for :c_call TracePoints, which is the event
+ * triggered by methods defined in Java, and not for :call TracePoints. An inlined call to a method defined in Ruby
+ * would therefore not trigger its :call event. */
 public final class CoreMethodAssumptions {
 
     final RubyLanguage language;

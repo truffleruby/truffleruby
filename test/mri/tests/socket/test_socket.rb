@@ -624,6 +624,16 @@ class TestSocket < Test::Unit::TestCase
     sock.close if sock && ! sock.closed?
   end
 
+  def test_connect_timeout_connection_refused
+    server = TCPServer.new("127.0.0.1", 0)
+    port = server.addr[1]
+    server.close
+
+    assert_raise(Errno::ECONNREFUSED) do
+      Socket.tcp("127.0.0.1", port, connect_timeout: 5)
+    end
+  end unless /mswin|mingw/ =~ RUBY_PLATFORM
+
   def test_getifaddrs
     begin
       list = Socket.getifaddrs
@@ -1042,6 +1052,32 @@ class TestSocket < Test::Unit::TestCase
     # SystemCallError is a workaround for Windows environment
     assert_raise(Errno::ECONNREFUSED, SystemCallError) do
       Socket.tcp("localhost", port)
+    end
+    RUBY
+  end
+
+  def test_tcp_socket_resolves_only_local_host_family
+    opts = %w[-rsocket -W1]
+    assert_separately opts, <<~RUBY
+    begin
+      server = TCPServer.new("127.0.0.1", 0)
+      port = server.connect_address.ip_port
+      families = []
+
+      Addrinfo.define_singleton_method(:getaddrinfo) do |host, _, family, *_|
+        if host == "127.0.0.1"
+          [Addrinfo.tcp("127.0.0.1", 0)]
+        else
+          families << family
+          [Addrinfo.tcp("127.0.0.1", port)]
+        end
+      end
+
+      socket = Socket.tcp("localhost", port, "127.0.0.1")
+      assert_equal([Socket::AF_INET], families)
+    ensure
+      server&.close
+      socket&.close
     end
     RUBY
   end

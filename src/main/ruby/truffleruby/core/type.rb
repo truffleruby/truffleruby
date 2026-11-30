@@ -82,6 +82,21 @@ module Truffle
       num
     end
 
+    # MRI: NUM2MODET, which is NUM2USHORT or NUM2UINT depending on the size of mode_t.
+    # Not rb_num2ulong, which wraps values above LONG_MAX to negative longs that the range checks would accept.
+    def self.rb_num2mode_t(val)
+      mode = Primitive.rb_num2long(val)
+      mode_t = Truffle::Config['platform.typedef.mode_t']
+      if mode_t == 'ushort'
+        check_ushort(mode)
+      elsif mode_t == 'uint'
+        check_uint(mode)
+      else
+        raise "unsupported mode_t: #{mode_t}"
+      end
+      mode
+    end
+
     def self.rb_num2ulong(val)
       raise TypeError, 'no implicit conversion of nil into Integer' if Primitive.nil? val
 
@@ -92,8 +107,11 @@ module Truffle
           rb_big2ulong(val)
         end
       elsif Primitive.is_a?(val, Float)
-        fval = val.to_int
-        rb_num2ulong(fval)
+        # Like MRI, raise a RangeError rather than the FloatDomainError of Float#to_int. NaN fails both comparisons.
+        unless val >= Truffle::Platform::LONG_MIN && val <= Truffle::Platform::ULONG_MAX
+          raise RangeError, "float #{sprintf('%-.10g', val)} out of range of integer"
+        end
+        rb_num2ulong(val.to_int)
       else
         rb_num2ulong(Primitive.convert_with_to_int(val))
       end
@@ -160,6 +178,13 @@ module Truffle
       end
     end
 
+    # Like MRI, also accepts negative values of the signed type, which wrap around.
+    def self.check_ushort(val)
+      unless val >= -0x8000 && val <= 0xffff
+        raise RangeError, "integer #{val} too #{val < 0 ? 'small' : 'big'} to convert to 'ushort'"
+      end
+    end
+
     def self.check_ulong(val)
       unless Primitive.integer_fits_into_ulong?(val)
         raise RangeError, "integer #{val} too #{val < 0 ? 'small' : 'big'} to convert to 'ulong'"
@@ -223,6 +248,29 @@ module Truffle
         raise TypeError, "wrong argument type #{to_class_name(obj)} (expected #{cls})"
       end
       obj
+    end
+
+    # MRI: rb_path_to_class
+    # Each constant in the path is looked up only in its enclosing module and #const_missing is never called, so the
+    # path can safely come from untrusted input (e.g., marshaled data).
+    def self.rb_path_to_class(path)
+      raise ArgumentError, 'invalid class path encoding (non ASCII)' unless path.encoding.ascii_compatible?
+
+      if path.empty? || path.start_with?('#')
+        raise ArgumentError, "can't retrieve anonymous class #{path}"
+      end
+
+      # Like MRI, a single trailing '::' is ignored, but any other empty name is undefined.
+      names = path.split('::', -1)
+      names.pop if names.size > 1 && names.last.empty?
+
+      mod = Object
+      names.each do |name|
+        mod = Primitive.module_const_search(mod, name)
+        raise ArgumentError, "undefined class/module #{path}" if Primitive.undefined?(mod)
+        raise TypeError, "#{path} does not refer to class/module" unless Primitive.is_a?(mod, Module)
+      end
+      mod
     end
 
     def self.rb_bool_expected(value, arg_name)
@@ -473,13 +521,6 @@ module Truffle
       end
     end
 
-    def self.coerce_to_bitwise_operand(obj)
-      if Primitive.is_a? obj, Float
-        raise TypeError, "can't convert Float into Integer for bitwise arithmetic"
-      end
-      Primitive.convert_with_to_int obj
-    end
-
     # String helpers
 
     def self.check_null_safe(string)
@@ -493,10 +534,6 @@ module Truffle
 
     def self.external_string(string)
       string.force_encoding Encoding.default_external
-    end
-
-    def self.encode_string(string, enc)
-      string.force_encoding enc
     end
 
     # Misc

@@ -5,9 +5,6 @@ require 'rbconfig'
 # Inherit from the default configuration
 load "#{__dir__}/ruby/default.mspec"
 
-# Don't run ruby/spec as root on TruffleRuby
-raise 'ruby/spec is not designed to be run as root on TruffleRuby' if Process.uid == 0
-
 ENV['TRUFFLERUBY_ALLOW_PRIVATE_PRIMITIVES_IN'] = "#{__dir__}/truffle/"
 
 class MSpecScript
@@ -41,15 +38,17 @@ class MSpecScript
   set :prefix, 'spec/ruby'
 
   # Run separately as they trigger instrumentation and are particularly slow (they instrument all loaded code)
-  set :tracepoint, [
-    "spec/ruby/core/tracepoint",
-    "spec/ruby/optional/capi/tracepoint_spec.rb",
+  set :instrumentation, %w[
+    spec/ruby/core/kernel/set_trace_func_spec.rb
+    spec/ruby/core/tracepoint
+    spec/ruby/library/coverage
+    spec/ruby/optional/capi/tracepoint_spec.rb
   ]
+  exclude_instrumentation = get(:instrumentation).map { "^#{_1}" }
 
   set :core, [
     "spec/ruby/core",
-    # See :tracepoint
-    "^spec/ruby/core/tracepoint",
+    *exclude_instrumentation,
   ]
 
   set :security, [
@@ -58,12 +57,12 @@ class MSpecScript
 
   set :library, [
     "spec/ruby/library",
+    *exclude_instrumentation,
   ]
 
   set :capi, [
     "spec/ruby/optional/capi",
-    # See :tracepoint
-    "^spec/ruby/optional/capi/tracepoint_spec.rb",
+    *exclude_instrumentation,
   ]
 
   set :thread_safety, [
@@ -73,7 +72,8 @@ class MSpecScript
   set :truffle, [
     "spec/truffle",
     # Tested separately
-    "^spec/truffle/capi"
+    "^spec/truffle/capi",
+    *exclude_instrumentation,
   ]
 
   set :truffle_capi, [
@@ -123,7 +123,7 @@ class MSpecScript
     end
   end
 
-  # All specs except C API specs and TracePoint specs
+  # All specs except C API specs and instrumentation specs
   set :files, get(:command_line) + get(:language) + get(:core) + get(:library) + get(:truffle) + get(:security) + get(:thread_safety)
 
   # All C API specs
@@ -135,7 +135,7 @@ class MSpecScript
   # All specs.
   # :next specs are not included as they need to run in a separate process.
   # :cxx specs are not included as they need to run in a separate process.
-  # :tracepoint specs are not included as they should run in a separate process.
+  # :instrumentation specs are not included as they should run in a separate process.
   set :all, get(:files) + get(:cext)
 end
 

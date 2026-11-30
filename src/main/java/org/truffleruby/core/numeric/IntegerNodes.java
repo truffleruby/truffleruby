@@ -437,14 +437,7 @@ public abstract class IntegerNodes {
             if (b == 0) {
                 throw new RaiseException(getContext(), coreExceptions().zeroDivisionError(this));
             }
-            final BigInteger bBigInt = BigInteger.valueOf(b);
-            final BigInteger aBigInt = a.value;
-            final BigInteger result = aBigInt.divide(bBigInt);
-            if (result.signum() == -1 && !aBigInt.mod(bBigInt.abs()).equals(BigInteger.ZERO)) {
-                return fixnumOrBignumNode.execute(this, result.subtract(BigInteger.ONE));
-            } else {
-                return fixnumOrBignumNode.execute(this, result);
-            }
+            return fixnumOrBignumNode.execute(this, floorDivide(a.value, BigInteger.valueOf(b)));
         }
 
         @Specialization
@@ -456,13 +449,22 @@ public abstract class IntegerNodes {
         @Specialization
         Object div(RubyBignum a, RubyBignum b,
                 @Cached @Shared FixnumOrBignumNode fixnumOrBignumNode) {
-            final BigInteger aBigInt = a.value;
-            final BigInteger bBigInt = b.value;
-            final BigInteger result = aBigInt.divide(bBigInt);
-            if (result.signum() == -1 && !aBigInt.mod(bBigInt.abs()).equals(BigInteger.ZERO)) {
-                return fixnumOrBignumNode.execute(this, result.subtract(BigInteger.ONE));
+            return fixnumOrBignumNode.execute(this, floorDivide(a.value, b.value));
+        }
+
+        /** BigInteger#divide truncates, so when the signs differ and the division is inexact the quotient needs to be
+         * adjusted, like in GeneralDivModNode. The remainder is only needed when the signs differ, and then
+         * divideAndRemainder() computes both with a single division. */
+        private static BigInteger floorDivide(BigInteger a, BigInteger b) {
+            if (a.signum() == b.signum()) {
+                return a.divide(b);
+            }
+
+            final BigInteger[] quotientAndRemainder = a.divideAndRemainder(b);
+            if (quotientAndRemainder[1].signum() != 0) {
+                return quotientAndRemainder[0].subtract(BigInteger.ONE);
             } else {
-                return fixnumOrBignumNode.execute(this, result);
+                return quotientAndRemainder[0];
             }
         }
 
@@ -593,12 +595,8 @@ public abstract class IntegerNodes {
                 @Cached @Shared FixnumOrBignumNode fixnumOrBignumNode) {
             if (b == 0) {
                 throw new RaiseException(getContext(), coreExceptions().zeroDivisionError(this));
-            } else if (b < 0) {
-                final BigInteger bigint = BigInteger.valueOf(b);
-                final BigInteger mod = a.value.mod(bigint.negate());
-                return fixnumOrBignumNode.execute(this, mod.add(bigint));
             }
-            return fixnumOrBignumNode.execute(this, a.value.mod(BigInteger.valueOf(b)));
+            return fixnumOrBignumNode.execute(this, floorMod(a.value, BigInteger.valueOf(b)));
         }
 
         @TruffleBoundary // exception throw + BigInteger
@@ -621,15 +619,18 @@ public abstract class IntegerNodes {
         @Specialization
         Object mod(RubyBignum a, RubyBignum b,
                 @Cached @Shared FixnumOrBignumNode fixnumOrBignumNode) {
-            final BigInteger bigint = b.value;
-            final int compare = bigint.compareTo(BigInteger.ZERO);
-            if (compare == 0) {
-                throw new RaiseException(getContext(), coreExceptions().zeroDivisionError(this));
-            } else if (compare < 0) {
-                final BigInteger mod = a.value.mod(bigint.negate());
-                return fixnumOrBignumNode.execute(this, mod.add(bigint));
+            return fixnumOrBignumNode.execute(this, floorMod(a.value, b.value));
+        }
+
+        /** BigInteger#remainder has the sign of the dividend, so when it is non-zero and its sign differs from the
+         * divisor's it needs to be adjusted, like in GeneralDivModNode. */
+        private static BigInteger floorMod(BigInteger a, BigInteger b) {
+            final BigInteger remainder = a.remainder(b);
+            if (remainder.signum() != 0 && remainder.signum() != b.signum()) {
+                return remainder.add(b);
+            } else {
+                return remainder;
             }
-            return fixnumOrBignumNode.execute(this, a.value.mod(b.value));
         }
 
         @Specialization(guards = "!isRubyNumber(b)")
@@ -840,7 +841,7 @@ public abstract class IntegerNodes {
 
         @Specialization(guards = "!isRubyNumber(b)")
         static Object equal(Node node, Object a, Object b,
-                @Cached(inline = false) DispatchNode reverseCallNode,
+                @Cached DispatchNode reverseCallNode,
                 @Cached BooleanCastNode booleanCastNode) {
             final Object reversedResult = reverseCallNode.call(b, "==", a);
             return booleanCastNode.execute(node, reversedResult);
@@ -1442,8 +1443,6 @@ public abstract class IntegerNodes {
     @CoreMethod(names = { "abs", "magnitude" })
     public abstract static class AbsNode extends CoreMethodArrayArgumentsNode {
 
-        public abstract Object executeAbs(Object a);
-
         @Specialization(rewriteOn = ArithmeticException.class)
         int absIntInBounds(int n) {
             return (n < 0) ? Math.negateExact(n) : n;
@@ -1706,12 +1705,6 @@ public abstract class IntegerNodes {
     @Primitive(name = "integer_lower")
     public abstract static class IntegerLowerNode extends PrimitiveArrayArgumentsNode {
 
-        public static IntegerLowerNode create() {
-            return IntegerNodesFactory.IntegerLowerNodeFactory.create(null);
-        }
-
-        public abstract Object executeLower(Object value);
-
         @Specialization
         int lower(int value) {
             return value;
@@ -1845,9 +1838,18 @@ public abstract class IntegerNodes {
 
         @Specialization
         Object powDouble(long base, double exponent,
-                @Cached @Exclusive InlinedConditionProfile complexProfile) {
+                @Cached @Exclusive InlinedConditionProfile complexProfile,
+                @Cached @Exclusive InlinedConditionProfile oneProfile,
+                @Cached @Exclusive InlinedConditionProfile zeroNaNProfile) {
             if (complexProfile.profile(this, base < 0)) {
                 return FAILURE;
+            } else if (oneProfile.profile(this, base == 1)) {
+                // Like fix_pow() in CRuby, 1 raised to any power is 1.0, where Math.pow() returns NaN for an infinite
+                // or NaN exponent
+                return 1.0;
+            } else if (zeroNaNProfile.profile(this, base == 0 && Double.isNaN(exponent))) {
+                // Like fix_pow() in CRuby, which returns 0.0 for 0 raised to any power which is not 0.0 or negative
+                return 0.0;
             } else {
                 return Math.pow(base, exponent);
             }
@@ -1855,10 +1857,6 @@ public abstract class IntegerNodes {
 
         @Specialization
         Object powBignum(long base, RubyBignum exponent) {
-            if (base == 0) {
-                return 0;
-            }
-
             if (base == 1) {
                 return 1;
             }
@@ -1871,8 +1869,14 @@ public abstract class IntegerNodes {
                 }
             }
 
+            // Like fix_pow() in CRuby, a negative exponent is checked before a base of 0, so 0 raised to a negative
+            // Bignum raises a ZeroDivisionError
             if (BigIntegerOps.compare(exponent.value, BigInteger.ZERO) < 0) {
                 return FAILURE;
+            }
+
+            if (base == 0) {
+                return 0;
             }
 
             // b >= 2**63 && (a > 1 || a < -1) => result would be too large

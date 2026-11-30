@@ -111,6 +111,13 @@ Like `string.byteslice(0, byte_index).length` but more efficient.
 Converts a character index to a byte index for a String.
 Like `string.slice(0, character).bytesize` but more efficient.
 
+### Primitive.string_character_head?(string, int byte_index)
+
+Returns whether `byte_index` is the first byte of a character in `string`, i.e., whether it is on a character boundary and not in the middle of a multi-byte character.
+Like `rb_enc_left_char_head(start, p, end, enc) == p` in the C API, and much more efficient than e.g. `string.byteslice(0, byte_index).valid_encoding?`.
+This only looks at the bytes around `byte_index`, it does not check that the character starting there is valid.
+`byte_index` must be in bounds: `0 <= byte_index < string.bytesize`.
+
 ### Primitive.blackhole(value)
 
 Ensures the computation of the given value is not optimized away, even if it would be otherwise unused.

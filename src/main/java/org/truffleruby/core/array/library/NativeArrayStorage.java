@@ -20,10 +20,10 @@ import com.oracle.truffle.api.dsl.Bind;
 import com.oracle.truffle.api.nodes.Node;
 import com.oracle.truffle.api.profiles.LoopConditionProfile;
 import org.truffleruby.RubyContext;
-import org.truffleruby.cext.ToWrapperNode;
+import org.truffleruby.RubyLanguage;
+import org.truffleruby.cext.HandleToWrapperNode;
 import org.truffleruby.cext.UnwrapNode;
 import org.truffleruby.cext.ValueWrapper;
-import org.truffleruby.cext.ValueWrapperManager.WrapperToHandleNode;
 import org.truffleruby.cext.WrapNode;
 import org.truffleruby.core.array.ArrayGuards;
 import org.truffleruby.core.array.ArrayUtils;
@@ -99,9 +99,8 @@ public final class NativeArrayStorage implements ObjectGraphNode {
     @ExportMessage
     protected void write(int index, Object value,
             @Cached WrapNode wrapNode,
-            @Cached WrapperToHandleNode wrapperToHandleNode,
             @Bind Node node) {
-        writeElement(index, wrapperToHandleNode.execute(node, wrapNode.execute(value)));
+        writeElement(index, wrapNode.execute(node, value));
     }
 
     @ExportMessage
@@ -113,9 +112,13 @@ public final class NativeArrayStorage implements ObjectGraphNode {
     protected NativeArrayStorage expand(int newCapacity,
             @Bind Node node) {
         final int capacity = this.length;
-        Pointer newPointer = Pointer.malloc(RubyContext.get(node), capacity);
-        newPointer.writeBytes(0, pointer, 0, capacity);
-        newPointer.writeBytes(capacity, newCapacity - capacity, (byte) 0);
+        // The capacities are in elements, while Pointer sizes and offsets are in bytes.
+        final long capacityInBytes = capacity * Pointer.SIZE;
+        final long newCapacityInBytes = newCapacity * Pointer.SIZE;
+        Pointer newPointer = Pointer.mallocAutoRelease(RubyLanguage.get(node), RubyContext.get(node),
+                newCapacityInBytes);
+        newPointer.writeBytes(0, pointer, 0, capacityInBytes);
+        newPointer.writeBytes(capacityInBytes, newCapacityInBytes - capacityInBytes, (byte) 0);
         /* We copy the contents of the marked objects to ensure the references will be kept alive even if the old store
          * becomes unreachable. */
         Object[] newMarkedObjects = ArrayUtils.grow(markedObjects, newCapacity);
@@ -293,7 +296,7 @@ public final class NativeArrayStorage implements ObjectGraphNode {
     @TruffleBoundary
     public void preserveMembers() {
         for (int i = 0; i < length; i++) {
-            final ValueWrapper wrapper = ToWrapperNode.executeUncached(readElement(i));
+            final ValueWrapper wrapper = HandleToWrapperNode.executeUncached(readElement(i));
             if (wrapper != null) {
                 /* Preserve the ValueWrapper and not just the unwrapped object: for a Float or Bignum-range integer, the
                  * boxed value does not reference its ValueWrapper back, so preserving only the box would let the

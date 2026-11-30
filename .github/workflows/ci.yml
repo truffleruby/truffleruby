@@ -44,12 +44,12 @@ jobs:
     - run: jt install eclipse
     - name: Install RuboCop
       run: gem install --no-document rubocop:0.66.0
-    - name: Build with --warning-as-error to ensure there are no warnings
+    - name: Build with JDT
       # We build with Eclipse JDT to ensure it builds fine with that Java compiler since some GraalVM devs use that.
       # This ensures both JDT itself and the Truffle DSL annotation processor work for truffleruby sources.
       # As a note, JDT is sometimes useful to get better error messages than with javac.
-      # We use --warning-as-error to notice and address Truffle and Java compilation warnings.
-      run: jt build -- --jdt builtin --warning-as-error
+      # jt build uses --warning-as-error so Truffle and Java compilation warnings are noticed and addressed.
+      run: jt build -- --jdt builtin
     - run: jt lint
 
   build: # ~5min
@@ -76,7 +76,7 @@ jobs:
     - uses: ./build/.github/actions/setup-jvmci-graal
 
     - name: Build TruffleRuby
-      run: jt build -- --warning-as-error
+      run: jt build
 
     - name: Create archive
       run: |
@@ -133,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, ubuntu-22.04-arm, macos-14]
+        os: [ubuntu-22.04, ubuntu-22.04-arm, macos-15]
     steps:
     - name: Clone TruffleRuby
       uses: actions/checkout@v7
@@ -190,7 +190,7 @@ jobs:
         test:
         - :truffle # ~12min
         - :language :core :cxx # ~3min ~7min ~1min
-        - :command_line :library :cext :security :tracepoint :next # ~5min ~2min ~1.5min ~0.75min ~0.5min ~0.25min
+        - :command_line :library :cext :security :instrumentation :next # ~5min ~2min ~1.5min ~0.75min ~0.5min ~0.25min
         - fast bundle cexts # ~1.5min ~1.5min ~6.5min
         - "'mri --all-cexts'" # ~6min
         - integration basictest # ~10min ~0.5min

@@ -84,6 +84,36 @@ class TestZJIT < Test::Unit::TestCase
     end
   end
 
+  def test_exec_mem_size_rejects_sizes_that_overflow_u32
+    child_env = {'RUBY_YJIT_ENABLE' => nil, 'RUBY_ZJIT_ENABLE' => nil}
+    # 4095 MiB is the largest size whose byte count fits in u32.
+    assert_in_out_err([child_env, *%w[--zjit --zjit-exec-mem-size=4095 -e], 'p RubyVM::ZJIT.enabled?'], '', ['true'], [])
+    assert_in_out_err(%w[--zjit-exec-mem-size=4096 -e] + [''], '', [], /invalid ZJIT option 'exec-mem-size=4096'/)
+  end
+
+  def test_enable_through_feature_flag
+    child_env = {'RUBY_YJIT_ENABLE' => nil, 'RUBY_ZJIT_ENABLE' => nil, 'RUBYOPT' => nil}
+    args_list = [
+      %w[--enable=zjit],
+      %w[--enable-zjit],
+      %w[--disable=zjit --enable=zjit],
+      %w[--zjit --zjit-disable --enable=zjit],
+    ]
+    args_list += [%w[--jit], %w[--enable=jit]] unless JITSupport.yjit_supported?
+    args_list.each do |args|
+      assert_in_out_err([child_env, '--disable-all', *args, '-e', 'p RubyVM::ZJIT.enabled?']) do |stdout, stderr|
+        expected = args.include?('--zjit-disable') ? 'false' : 'true'
+        assert_equal([expected], stdout, args.inspect)
+        assert_equal([], stderr, args.inspect)
+      end
+    end
+
+    assert_in_out_err([child_env.merge('RUBYOPT' => '--enable=zjit'), '--disable=gems,yjit', '-v']) do |stdout, stderr|
+      assert_include(stdout.first, '+ZJIT')
+      assert_equal([], stderr)
+    end
+  end
+
   def test_zjit_enable
     # --disable-all is important in case the build/environment has YJIT enabled by
     # default through e.g. -DYJIT_FORCE_ENABLE. Can't enable ZJIT when YJIT is on.
@@ -110,6 +140,17 @@ class TestZJIT < Test::Unit::TestCase
       assert_predicate RubyVM::ZJIT, :enabled?
       assert_includes RUBY_DESCRIPTION, "+ZJIT"
     RUBY
+  end
+
+  def test_zjit_prelude_kernel_prepend
+    # Simulate what bundler/setup can do: prepend a module to Kernel during
+    # the prelude via the BUNDLER_SETUP mechanism in rubygems.rb:
+    #   require ENV["BUNDLER_SETUP"] if ENV["BUNDLER_SETUP"] && !defined?(Bundler)
+    Tempfile.create(["kernel_prepend", ".rb"]) do |f|
+      f.write("Kernel.prepend(Module.new)\n")
+      f.flush
+      assert_separately([{ "BUNDLER_SETUP" => f.path }, "--enable=gems", "--zjit"], "", ignore_stderr: true)
+    end
   end
 
   def test_zjit_enable_respects_existing_options
@@ -392,6 +433,43 @@ class TestZJIT < Test::Unit::TestCase
       end
 
       4.times.map { f(1).call }
+    }, call_threshold: 2
+  end
+
+  def test_kwargs_with_exit_and_local_invalidation
+    assert_compiles ':ok', %q{
+      def a(b:, c:)
+        if c == :b
+          return -> {}
+        end
+        Class # invalidate locals
+
+        raise "c is :b!" if c == :b
+      end
+
+      def test
+        # note opposite order of kwargs
+        a(c: :c, b: :b)
+      end
+
+      4.times { test }
+      :ok
+    }, call_threshold: 2
+  end
+
+  def test_kwargs_with_max_direct_send_arg_count
+    # Ensure that we only reorder the args when we _can_ use direct send (< 6 args).
+    assert_compiles '[[1, 2, 3, 4, 5, 6, 7, 8]]', %q{
+      def kwargs(five, six, a:, b:, c:, d:, e:, f:)
+        [a, b, c, d, five, six, e, f]
+      end
+
+      5.times.flat_map do
+        [
+          kwargs(5, 6, d: 4, c: 3, a: 1, b: 2, e: 7, f: 8),
+          kwargs(5, 6, d: 4, c: 3, b: 2, a: 1, e: 7, f: 8)
+        ]
+      end.uniq
     }, call_threshold: 2
   end
 
@@ -2762,6 +2840,13 @@ class TestZJIT < Test::Unit::TestCase
         :compiled_iseq_count.then { |s| initial_stats[s] > 0 && reset_stats[s] < initial_stats[s] }
       ].all?
     }, stats: true
+  end
+
+  def test_reset_stats_with_zjit_off
+    # [Bug #22327]
+    assert_runs 'nil', <<~RUBY, zjit: false
+      RubyVM::ZJIT.reset_stats!
+    RUBY
   end
 
   def test_zjit_option_uses_array_each_in_ruby

@@ -17,7 +17,6 @@ import com.oracle.truffle.api.dsl.GenerateCached;
 import com.oracle.truffle.api.dsl.GenerateInline;
 import com.oracle.truffle.api.dsl.GenerateUncached;
 import com.oracle.truffle.api.dsl.Idempotent;
-import com.oracle.truffle.api.dsl.NeverDefault;
 import com.oracle.truffle.api.dsl.ReportPolymorphism;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.interop.InteropException;
@@ -42,11 +41,6 @@ import org.truffleruby.language.dispatch.DispatchNode;
 /** foreign.some_method(*args), when #some_method is not defined in Polyglot::Foreign* */
 @GenerateUncached
 public abstract class CallForeignMethodNode extends RubyBaseNode {
-
-    @NeverDefault
-    public static CallForeignMethodNode create() {
-        return CallForeignMethodNodeGen.create();
-    }
 
     public static CallForeignMethodNode getUncached() {
         return CallForeignMethodNodeGen.getUncached();
@@ -167,7 +161,7 @@ public abstract class CallForeignMethodNode extends RubyBaseNode {
         static Object callBoolean(Node node, Object receiver, String name, Object[] args,
                 @CachedLibrary("receiver") InteropLibrary receivers,
                 @Cached @Shared TranslateInteropExceptionNode translateInteropException,
-                @Cached(inline = false) @Shared DispatchNode dispatch) {
+                @Cached @Shared DispatchNode dispatch) {
             try {
                 return dispatch.call(receivers.asBoolean(receiver), name, args);
             } catch (InteropException e) {
@@ -181,7 +175,7 @@ public abstract class CallForeignMethodNode extends RubyBaseNode {
         static Object callInt(Node node, Object receiver, String name, Object[] args,
                 @CachedLibrary("receiver") InteropLibrary receivers,
                 @Cached @Shared TranslateInteropExceptionNode translateInteropException,
-                @Cached(inline = false) @Shared DispatchNode dispatch) {
+                @Cached @Shared DispatchNode dispatch) {
             try {
                 return dispatch.call(receivers.asInt(receiver), name, args);
             } catch (InteropException e) {
@@ -198,7 +192,7 @@ public abstract class CallForeignMethodNode extends RubyBaseNode {
         static Object callLong(Node node, Object receiver, String name, Object[] args,
                 @CachedLibrary("receiver") InteropLibrary receivers,
                 @Cached @Shared TranslateInteropExceptionNode translateInteropException,
-                @Cached(inline = false) @Shared DispatchNode dispatch) {
+                @Cached @Shared DispatchNode dispatch) {
             try {
                 return dispatch.call(receivers.asLong(receiver), name, args);
             } catch (InteropException e) {
@@ -215,7 +209,7 @@ public abstract class CallForeignMethodNode extends RubyBaseNode {
         static Object callBigInteger(Node node, Object receiver, String name, Object[] args,
                 @CachedLibrary("receiver") InteropLibrary receivers,
                 @Cached @Shared TranslateInteropExceptionNode translateInteropException,
-                @Cached(inline = false) @Shared DispatchNode dispatch) {
+                @Cached @Shared DispatchNode dispatch) {
             try {
                 return dispatch.call(new RubyBignum(receivers.asBigInteger(receiver)), name, args);
             } catch (InteropException e) {
@@ -232,7 +226,7 @@ public abstract class CallForeignMethodNode extends RubyBaseNode {
         static Object callDouble(Node node, Object receiver, String name, Object[] args,
                 @CachedLibrary("receiver") InteropLibrary receivers,
                 @Cached @Shared TranslateInteropExceptionNode translateInteropException,
-                @Cached(inline = false) @Shared DispatchNode dispatch) {
+                @Cached @Shared DispatchNode dispatch) {
             try {
                 return dispatch.call(receivers.asDouble(receiver), name, args);
             } catch (InteropException e) {

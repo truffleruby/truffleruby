@@ -705,6 +705,19 @@ describe "C-API Kernel function" do
     end
   end
 
+  describe "rb_exec_recursive_paired" do
+    it "detects recursive invocations for the same pair of objects" do
+      obj = Object.new
+      paired = Object.new
+      @s.rb_exec_recursive_paired(obj, paired, paired).should == true
+    end
+
+    it "does not detect a recursive invocation for the same object paired with another object" do
+      obj = Object.new
+      @s.rb_exec_recursive_paired(obj, Object.new, Object.new).should == false
+    end
+  end
+
   describe "rb_set_end_proc" do
     it "runs a C function on shutdown" do
       ruby_exe("require #{kernel_path.inspect}; CApiKernelSpecs.new.rb_set_end_proc(STDOUT)").should == "in write_io"

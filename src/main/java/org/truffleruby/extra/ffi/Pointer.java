@@ -63,21 +63,13 @@ public final class Pointer implements AutoCloseable, TruffleObject {
 
     public static Pointer malloc(RubyContext context, long size) {
         checkNativeAccess(context);
-        return new Pointer(context, UNSAFE.allocateMemory(size), size);
+        return new Pointer(UNSAFE.allocateMemory(size), size, true);
     }
 
     /** Includes {@link #enableAutorelease(RubyLanguage)} and avoids locking for it */
     public static Pointer mallocAutoRelease(RubyLanguage language, RubyContext context, long size) {
         checkNativeAccess(context);
         return new Pointer(language, context, UNSAFE.allocateMemory(size), size);
-    }
-
-    /** Allocates memory and produces a pointer to it. Clears the memory before returning it. Use {@link #malloc} if you
-     * do not need the memory to be cleared. */
-    public static Pointer calloc(RubyContext context, long size) {
-        final Pointer pointer = malloc(context, size);
-        pointer.writeBytes(0, size, (byte) 0);
-        return pointer;
     }
 
     /** Includes {@link #enableAutorelease(RubyLanguage)} and avoids locking for it */
@@ -89,13 +81,16 @@ public final class Pointer implements AutoCloseable, TruffleObject {
 
     /** Internal allocation which is not exposed to Ruby code and can be used even if native access is disabled. */
     public static Pointer callocInternal(long size) {
-        final Pointer pointer = new Pointer(UNSAFE.allocateMemory(size), size);
+        final Pointer pointer = new Pointer(UNSAFE.allocateMemory(size), size, true);
         pointer.writeBytes(0, size, (byte) 0);
         return pointer;
     }
 
     private final long address;
     private final long size;
+    /** Whether this Pointer owns the memory, i.e. allocated it and did not free it yet. Always set in the constructor,
+     * so that it is safely published to other threads together with the Pointer. */
+    private boolean allocated;
     /** Non-null iff autorelease */
     private Cleanable cleanable = null;
     private AutoReleaseState autoReleaseState = null;
@@ -124,13 +119,13 @@ public final class Pointer implements AutoCloseable, TruffleObject {
     }
 
     private Pointer() {
-        this.address = 0L;
-        this.size = 0L;
+        this(0L, 0L, false);
     }
 
-    private Pointer(long address, long size) {
+    private Pointer(long address, long size, boolean allocated) {
         this.address = address;
         this.size = size;
+        this.allocated = allocated;
     }
 
     public Pointer(RubyContext context, long address) {
@@ -141,12 +136,14 @@ public final class Pointer implements AutoCloseable, TruffleObject {
         checkNativeAccess(context);
         this.address = address;
         this.size = size;
+        this.allocated = false;
     }
 
     private Pointer(RubyLanguage language, RubyContext context, long address, long size) {
         checkNativeAccess(context);
         this.address = address;
         this.size = size;
+        this.allocated = true;
         enableAutoreleaseUnsynchronized(language);
     }
 
@@ -350,12 +347,44 @@ public final class Pointer implements AutoCloseable, TruffleObject {
     }
 
     @TruffleBoundary
-    public synchronized void free() {
+    public synchronized boolean free() {
+        if (!allocated) {
+            return false;
+        }
+        allocated = false;
+
         if (cleanable != null) {
             cleanable.clean();
+            cleanable = null;
+            autoReleaseState = null;
         } else {
             UNSAFE.freeMemory(address);
         }
+        return true;
+    }
+
+    /** Not synchronized on purpose: the result might be stale by the time the caller acts on it anyway, so a monitor
+     * would only add overhead. Operations which depend on the ownership recheck it while holding the monitor. */
+    @SuppressFBWarnings("IS2_INCONSISTENT_SYNC")
+    public boolean isAllocated() {
+        return allocated;
+    }
+
+    /** Returns a Pointer to the same address with a different size and hands it the ownership of the memory. This is
+     * only meant to replace the Pointer of a given {@code RubyPointer} by the returned one, so the ownership stays with
+     * the same Ruby object and this Pointer must no longer be used after the call. */
+    @TruffleBoundary
+    public synchronized Pointer withSize(RubyLanguage language, long newSize) {
+        final Pointer pointer = new Pointer(address, newSize, allocated);
+        if (allocated) {
+            allocated = false;
+
+            if (cleanable != null) {
+                disableAutorelease();
+                pointer.enableAutoreleaseUnsynchronized(language);
+            }
+        }
+        return pointer;
     }
 
     @TruffleBoundary
@@ -363,6 +392,7 @@ public final class Pointer implements AutoCloseable, TruffleObject {
         if (cleanable != null) {
             throw new UnsupportedOperationException("Calling freeNoAutorelease() on a autorelease Pointer");
         }
+        allocated = false;
         UNSAFE.freeMemory(address);
     }
 
@@ -377,7 +407,8 @@ public final class Pointer implements AutoCloseable, TruffleObject {
 
     @TruffleBoundary
     public synchronized void enableAutorelease(RubyLanguage language) {
-        if (cleanable != null) {
+        // There's nothing to release if this Pointer didn't allocate the memory or already freed it.
+        if (cleanable != null || !allocated) {
             return;
         }
 
@@ -449,18 +480,6 @@ public final class Pointer implements AutoCloseable, TruffleObject {
 
     public static void rawWriteLong(long address, long value) {
         UNSAFE.putLong(address, value);
-    }
-
-    public static long rawMalloc(long size) {
-        return UNSAFE.allocateMemory(size);
-    }
-
-    public static long rawRealloc(long address, long size) {
-        return UNSAFE.reallocateMemory(address, size);
-    }
-
-    public static void rawFree(long address) {
-        UNSAFE.freeMemory(address);
     }
 
     @SuppressWarnings("restriction")

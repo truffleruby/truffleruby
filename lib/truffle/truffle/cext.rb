@@ -96,6 +96,7 @@ module Truffle::CExt
     RTYPEDDATA_RUN_FINALIZER = lib[:rb_tr_rtypeddata_run_finalizer]
     RSTRING_PTR_FUNCTION = lib[:rb_tr_rstring_ptr]
     SETUP_ENCODING_FUNCTION = lib[:rb_tr_setup_encoding]
+    SET_PREINITIALIZED_ENCODINGS_COUNT_FUNCTION = lib[:rb_tr_set_preinitialized_encodings_count]
     RB_ENCODINGS_BASE = lib[:rb_tr_encodings]
     RB_ENCODING_SIZE = Primitive.pointer_read_long(lib[:rb_tr_sizeof_encoding])
     READ_VALUE_POINTER_FUNCTION = lib[:rb_tr_read_VALUE_pointer]
@@ -213,9 +214,10 @@ module Truffle::CExt
     # Creates the FFM upcall stubs and calls rb_tr_init() with them and the constant handles
     Primitive.cext_init_ffm(libtruffleruby, constants)
 
-    # Initialize the native rb_encoding structs of all encodings created so far.
-    # Encodings created later are initialized in rb_encoding_native_address().
-    Encoding.list.each { |encoding| rb_encoding_native_address(encoding) }
+    # Initialize the native rb_encoding structs of all included encodings and note how many encodings there are.
+    encodings = Encoding.list
+    encodings.each { |encoding| rb_encoding_native_address(encoding) }
+    Primitive.cext_invoke_v_l(SET_PREINITIALIZED_ENCODINGS_COUNT_FUNCTION, encodings.size)
 
     Truffle::CExt.cext_start_new_handle_block
   end
@@ -263,6 +265,11 @@ module Truffle::CExt
 
   def rb_array_len(array)
     array.size
+  end
+
+  # Returns the value stored in the holder Array used by ractor-local storage or `undefined` if not set.
+  def rb_tr_ractor_local_storage_value_lookup(holder)
+    holder.empty? ? undefined : holder.first
   end
 
   def rb_integer_bytes_string(value, num_words, word_length, msw_first, twos_comp, big_endian)
@@ -1018,18 +1025,8 @@ module Truffle::CExt
   end
 
   def rb_enc_get(obj)
-    case obj
-    when Encoding
-      obj
-    when Symbol
-      obj.encoding
-    when String
-      obj.encoding
-    when Regexp
-      obj.encoding
-    else
-      obj.instance_variable_get :@encoding
-    end
+    index = rb_enc_get_index(obj)
+    index >= 0 ? rb_enc_from_index(index) : nil
   end
 
   def rb_enc_get_index(obj)
@@ -1040,20 +1037,18 @@ module Truffle::CExt
             obj.encoding
           when Regexp
             obj.encoding
+          when Encoding
+            obj
           when File
             obj.internal_encoding || obj.external_encoding
           when NilClass, Integer, Float, TrueClass, FalseClass
-            -1
-          # TODO BJF Mar-9-2017 Handle T_DATA
+            nil
           else
-            if obj.instance_variable_defined?(:@encoding)
-              obj.instance_variable_get(:@encoding)
-            else
-              0
-            end
+            # `rb_enc_set_index` stores the encoding of other objects in `@encoding`.
+            obj.instance_variable_get(:@encoding)
           end
-    enc = rb_enc_to_index(enc) if Primitive.is_a?(enc, Encoding)
-    enc
+
+    Primitive.is_a?(enc, Encoding) ? Primitive.encoding_get_encoding_index(enc) : -1
   end
 
   def rb_str_append(str, to_append)
@@ -1166,6 +1161,19 @@ module Truffle::CExt
     Hash(value)
   end
 
+  def rb_ary_resize(array, len)
+    Primitive.check_frozen array
+    raise IndexError, "index #{len} too small for array" if len < 0
+    raise IndexError, "index #{len} too big" unless Truffle::Type.fits_into_int?(len)
+    size = array.size
+    if len > size
+      array.fill(nil, size, len - size)
+    elsif len < size
+      Primitive.array_truncate(array, len)
+    end
+    array
+  end
+
   def rb_ary_new
     []
   end
@@ -1204,8 +1212,12 @@ module Truffle::CExt
   ST_CHECK = 3
   ST_REPLACE = 4
 
+  # rb_hash_foreach() on CRuby iterates the table directly, so it must not call overridden methods
+  HASH_EACH_PAIR_METHOD = Hash.instance_method :each_pair
+  HASH_DELETE_METHOD = Hash.instance_method :delete
+
   def rb_hash_foreach(hash, func, farg)
-    hash.each do |key, value|
+    HASH_EACH_PAIR_METHOD.bind_call(hash) do |key, value|
       st_result = Primitive.cext_invoke_i_llll(POINTER3_TO_INT_WRAPPER,
         func, Primitive.cext_wrap(key), Primitive.cext_wrap(value), farg)
 
@@ -1213,7 +1225,7 @@ module Truffle::CExt
       when ST_CONTINUE
       when ST_CHECK
       when ST_STOP then break
-      when ST_DELETE then hash.delete(key)
+      when ST_DELETE then HASH_DELETE_METHOD.bind_call(hash, key)
       else raise ArgumentError, "Unknown 'func' return value: #{st_result}"
       end
     end
@@ -1234,18 +1246,10 @@ module Truffle::CExt
       end
     end
   end
-  Primitive.always_split self, :rb_hash_foreach
+  Primitive.always_split self, :rb_set_foreach
 
   def rb_path_to_class(path)
-    begin
-      const = Object.const_get(path, false)
-    rescue NameError
-      raise ArgumentError, "undefined class/module #{path}"
-    end
-    unless Primitive.is_a?(const, ::Module)
-      raise TypeError, "#{path} does not refer to class/module"
-    end
-    const
+    Truffle::Type.rb_path_to_class(path)
   end
 
   def rb_proc_new(function, value)
@@ -1495,6 +1499,12 @@ module Truffle::CExt
 
   def rb_io_print(out, args)
     Truffle::IOOperations.print out, args, nil
+  end
+
+  def rb_io_gets(io)
+    # Called from Ruby and not directly from C, as IO#gets sets $_ in its caller.
+    # rb_io_gets() does not set $_ for the caller of the C function, and always reads a line, regardless of $/.
+    io.gets("\n")
   end
 
   def rb_io_puts(out, args)
@@ -1772,13 +1782,11 @@ module Truffle::CExt
     })
   end
 
-  def mark_object_on_call_exit(object)
-    Primitive.cext_mark_object_on_call_exit(object)
-  end
-
+  # For RDATA() and RTYPEDDATA(), object is the DataObjectFinalizerReference of a data object
+  # (alive, or dead but not yet freed), or a non-data object. See the T carrier in tool/cext-upcalls.rb.
   def RDATA(object)
     # A specialized version of rb_check_type(object, T_DATA)
-    data_struct = Primitive.object_hidden_var_get(object, DATA_STRUCT)
+    data_struct = Primitive.cext_data_struct(object)
     unless data_struct
       raise TypeError, "wrong argument type #{Primitive.class(object)} (expected T_DATA)"
     end
@@ -1787,7 +1795,7 @@ module Truffle::CExt
 
   def RTYPEDDATA(object)
     # A specialized version of rb_check_type(object, T_DATA)
-    data_struct = Primitive.object_hidden_var_get(object, DATA_STRUCT)
+    data_struct = Primitive.cext_data_struct(object)
     unless data_struct
       raise TypeError, "wrong argument type #{Primitive.class(object)} (expected T_DATA)"
     end
@@ -1829,7 +1837,7 @@ module Truffle::CExt
     Primitive.object_hidden_var_set object, DATA_STRUCT, rdata
     Primitive.object_hidden_var_set object, DATA_MARKER, data_marker(RDATA_RUN_MARKER, rdata)
     # Could use a simpler finalizer if free == 0
-    Primitive.objectspace_define_data_finalizer object, RDATA_RUN_FINALIZER, rdata, use_cext_lock
+    Primitive.objectspace_define_data_finalizer object, RDATA_RUN_FINALIZER, rdata, use_cext_lock, mark != 0
 
     Primitive.cext_mark_object_on_call_exit(object) unless mark == 0
 
@@ -1845,7 +1853,7 @@ module Truffle::CExt
     Primitive.object_hidden_var_set object, DATA_STRUCT, rtypeddata
     Primitive.object_hidden_var_set object, DATA_MARKER, data_marker(RTYPEDDATA_RUN_MARKER, rtypeddata)
     # Could use a simpler finalizer if free == 0
-    Primitive.objectspace_define_data_finalizer object, RTYPEDDATA_RUN_FINALIZER, rtypeddata, use_cext_lock
+    Primitive.objectspace_define_data_finalizer object, RTYPEDDATA_RUN_FINALIZER, rtypeddata, use_cext_lock, mark != 0
 
     unless size == 0
       Primitive.object_hidden_var_set object, DATA_MEMSIZER, data_sizer(RTYPEDDATA_RUN_MEMSIZER, rtypeddata)
@@ -1998,6 +2006,26 @@ module Truffle::CExt
     end
   end
   Primitive.always_split self, :rb_exec_recursive
+
+  # Like rb_exec_recursive, but the recursion is detected on the pair of obj and paired_obj
+  def rb_exec_recursive_paired(func, obj_handle, paired_obj_handle, arg)
+    obj = Primitive.cext_unwrap(obj_handle)
+    paired_obj = Primitive.cext_unwrap(paired_obj_handle)
+    result = nil
+
+    recursive = Truffle::ThreadOperations.detect_pair_recursion(obj, paired_obj) do
+      result = Primitive.cext_unwrap(Primitive.cext_invoke_l_llli(
+        POINTER2_INT_TO_POINTER_WRAPPER, func, obj_handle, arg, 0))
+    end
+
+    if recursive
+      Primitive.cext_unwrap(Primitive.cext_invoke_l_llli(
+        POINTER2_INT_TO_POINTER_WRAPPER, func, obj_handle, arg, 1))
+    else
+      result
+    end
+  end
+  Primitive.always_split self, :rb_exec_recursive_paired
 
   def rb_catch_obj(tag, func, data)
     use_cext_lock = Primitive.use_cext_lock?

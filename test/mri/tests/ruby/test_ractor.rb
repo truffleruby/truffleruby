@@ -2,6 +2,18 @@
 require 'test/unit'
 
 class TestRactor < Test::Unit::TestCase
+  # Spawning from a Ractor must not block on the main Ractor's $stdout
+  def test_spawn_does_not_contend_on_main_ractors_stdout
+    assert_separately([], <<~'RUBY', timeout: 60)
+      Warning[:experimental] = false
+      $stdout = File.open(File::NULL, "w")
+      writer = Thread.new { loop { $stdout.write("x" * 100 + "\n"); $stdout.flush } }
+      r = Ractor.new { 20.times { system(EnvUtil.rubybin, "-e", "") }; :done }
+      assert_equal :done, r.value
+      writer.kill.join
+    RUBY
+  end
+
   def test_shareability_of_iseq_proc
     assert_raise Ractor::IsolationError do
       foo = []
@@ -40,6 +52,59 @@ class TestRactor < Test::Unit::TestCase
     x = str.instance_exec { method(:itself).to_proc }
     assert_unshareable(x, "can not make shareable object for #<Method: String(Kernel)#itself()>", exception: Ractor::Error)
 =end
+  end
+
+  def test_shareable_proc_define_method_super_method_missing
+    assert_ractor(<<~'RUBY', timeout: 30)
+      iterations = 1_000_000
+
+      class SuperFromShareableProcMethodMissingBase
+        def method_missing(mid, *) = mid
+      end
+
+      class SuperFromShareableProcMethodMissingChild < SuperFromShareableProcMethodMissingBase
+        BODY = Ractor.shareable_proc { super() }
+        define_method(:foo, &BODY)
+        define_method(:bar, &BODY)
+      end
+
+      [:foo, :bar].map do |mid|
+        Ractor.new(mid, iterations) do |mid, iterations|
+          obj = SuperFromShareableProcMethodMissingChild.new
+          iterations.times do
+            got = obj.__send__(mid)
+            raise "#{mid} returned #{got.inspect}" unless got == mid
+          end
+        end
+      end.each(&:value)
+    RUBY
+  end
+
+  def test_shareable_proc_define_method_super_method_entry
+    assert_ractor(<<~'RUBY', timeout: 30)
+      iterations = 1_000_000
+
+      class SuperFromShareableProcBase
+        def foo = :foo
+        def bar = :bar
+      end
+
+      class SuperFromShareableProcChild < SuperFromShareableProcBase
+        BODY = Ractor.shareable_proc { super() }
+        define_method(:foo, &BODY)
+        define_method(:bar, &BODY)
+      end
+
+      [:foo, :bar].map do |mid|
+        Ractor.new(mid, iterations) do |mid, iterations|
+          obj = SuperFromShareableProcChild.new
+          iterations.times do
+            got = obj.__send__(mid)
+            raise "#{mid} returned #{got.inspect}" unless got == mid
+          end
+        end
+      end.each(&:value)
+    RUBY
   end
 
   def test_shareability_error_uses_inspect
@@ -81,6 +146,22 @@ class TestRactor < Test::Unit::TestCase
     RUBY
   end
 
+
+  def test_class_variables
+    # [Bug #22072]
+    assert_ractor(<<~'RUBY')
+      module Foo
+        def self.foo = @@foo
+      end
+
+      Foo.class_variable_set(:@@foo, 1)
+
+      10.times { |i| Foo.class_variable_set(:"@@bar#{i}", i) }
+
+      assert_equal(Foo.foo, 1)
+    RUBY
+  end
+
   def test_struct_instance_variables
     assert_ractor(<<~'RUBY')
       StructIvar = Struct.new(:member) do
@@ -106,6 +187,31 @@ class TestRactor < Test::Unit::TestCase
       result = Ractor.new { Ractor.receive }.send(hash, move: true).value
       assert_equal "hello", result[:foo][:bar]
       assert_equal "there", result[:baz][:qux]
+    RUBY
+  end
+
+  def test_concurrent_binwrite_shareable_string
+    # [Bug #22382]
+    assert_ractor(<<~'RUBY', timeout: 30)
+      require "tmpdir"
+
+      Dir.mktmpdir do |dir|
+        50.times do
+          str = Ractor.make_shareable(Random.bytes(512 * 1024))
+
+          go = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 0.02
+          12.times.map do |n|
+            Ractor.new(str, File.join(dir, "w#{n}"), go) do |s, path, at|
+              Thread.pass until Process.clock_gettime(Process::CLOCK_MONOTONIC) >= at
+              File.binwrite(path, s)
+            end
+          end.each(&:join)
+
+          GC.start
+        end
+
+        assert_equal 512 * 1024, File.size(File.join(dir, "w0"))
+      end
     RUBY
   end
 
@@ -211,6 +317,21 @@ class TestRactor < Test::Unit::TestCase
     h = Hash.new { self }
     pr = h.to_proc
     assert_unshareable(pr, /not supported yet/, exception: RuntimeError)
+  end
+
+  def test_bignum_to_s
+    assert_ractor(<<~'RUBY')
+      8.times.map do
+        Ractor.new do
+          1_000.times do |i|
+            v = (2**96 - 1) + i
+            s = v.to_s
+            # round-trip through str2big (uses the same cache)
+            raise "bad to_s: #{s.inspect}" unless Integer(s) == v
+          end
+        end
+      end.each(&:join)
+    RUBY
   end
 
   def assert_make_shareable(obj)

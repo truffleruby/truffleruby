@@ -156,6 +156,8 @@ public abstract class FloatNodes {
         @Child private DispatchNode complexPowNode;
 
         private final ConditionProfile complexProfile = ConditionProfile.create();
+        private final ConditionProfile oneProfile = ConditionProfile.create();
+        private final ConditionProfile minusOneInfiniteProfile = ConditionProfile.create();
 
         @Specialization(
                 guards = { "exponent == cachedExponent", "cachedExponent >= 0", "cachedExponent < 10" },
@@ -177,7 +179,10 @@ public abstract class FloatNodes {
 
         @Specialization
         Object pow(VirtualFrame frame, double base, double exponent) {
-            if (complexProfile.profile(base < 0 && exponent != Math.round(exponent))) {
+            // Like rb_float_pow() in CRuby, which compares the exponent with round(), an infinite exponent or a finite
+            // one beyond the range of a long is not fractional. Math.round() would saturate to Long.MAX_VALUE or
+            // Long.MIN_VALUE for it.
+            if (complexProfile.profile(base < 0 && exponent != Math.rint(exponent))) {
                 if (complexConvertNode == null) {
                     CompilerDirectives.transferToInterpreterAndInvalidate();
                     complexConvertNode = insert(DispatchNode.create());
@@ -188,13 +193,25 @@ public abstract class FloatNodes {
 
                 return complexPowNode.call(aComplex, "**", exponent);
             } else {
-                return Math.pow(base, exponent);
+                return cPow(base, exponent);
             }
         }
 
         @Specialization
         double pow(double base, RubyBignum exponent) {
-            return Math.pow(base, BigIntegerOps.doubleValue(exponent));
+            return cPow(base, BigIntegerOps.doubleValue(exponent));
+        }
+
+        /** Like pow() in C, which rb_float_pow() in CRuby uses: 1 raised to any power and -1 raised to an infinite
+         * power are 1, where Math.pow() returns NaN. */
+        private double cPow(double base, double exponent) {
+            if (oneProfile.profile(base == 1.0)) {
+                return 1.0;
+            } else if (minusOneInfiniteProfile.profile(base == -1.0 && Double.isInfinite(exponent))) {
+                return 1.0;
+            } else {
+                return Math.pow(base, exponent);
+            }
         }
 
         @Specialization(guards = "!isRubyNumber(exponent)")
@@ -410,7 +427,7 @@ public abstract class FloatNodes {
 
         @Specialization(guards = "!isRubyNumber(b)")
         Object equal(double a, Object b,
-                @Cached(inline = false) DispatchNode fallbackCallNode) {
+                @Cached DispatchNode fallbackCallNode) {
             return fallbackCallNode.call(a, "equal_fallback", b);
         }
     }
@@ -565,20 +582,6 @@ public abstract class FloatNodes {
         @Specialization
         double prevFloat(double value) {
             return Math.nextDown(value);
-        }
-
-    }
-
-    protected static final class FloatRoundGuards {
-
-        // These are < rather than <=, because we may offset by -1 or +1 to round in the direction that we want
-
-        public static boolean fitsInInteger(double n) {
-            return Integer.MIN_VALUE < n && n < Integer.MAX_VALUE;
-        }
-
-        public static boolean fitsInLong(double n) {
-            return Long.MIN_VALUE < n && n < Long.MAX_VALUE;
         }
 
     }

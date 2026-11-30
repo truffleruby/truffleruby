@@ -52,7 +52,7 @@ class Complex < Numeric
   def Complex.generic?(other) # :nodoc:
     Primitive.is_a?(other, Integer) or
     Primitive.is_a?(other, Float) or
-    (defined?(Rational) and Primitive.is_a?(other, Rational))
+    Primitive.is_a?(other, Rational)
   end
 
   def Complex.rect(real, imag = 0)
@@ -117,7 +117,8 @@ class Complex < Numeric
     if Primitive.is_a?(other, Complex)
       self * other.conjugate / other.abs2
     elsif Primitive.is_a?(other, Numeric) && other.real?
-      Complex(real.quo(other), imag.quo(other))
+      Complex(Truffle::ComplexOperations.canonicalize_rational(real.quo(other)),
+              Truffle::ComplexOperations.canonicalize_rational(imag.quo(other)))
     else
       redo_coerced(:quo, other)
     end
@@ -125,8 +126,17 @@ class Complex < Numeric
   alias_method :quo, :/
 
   def ** (other)
-    if !Primitive.is_a?(other, Float) && other == 0
+    if Truffle::ComplexOperations.exact_zero?(other)
       return Complex(1)
+    end
+    # Like rb_complex_pow() in CRuby, a Rational with a denominator of 1 is replaced by its numerator, and a Complex
+    # with an exact zero imaginary part by its real part
+    other = Truffle::ComplexOperations.canonicalize_rational(other)
+    other = Truffle::ComplexOperations.canonicalize_complex(other)
+    return self if Primitive.is_a?(other, Integer) && other == 1
+    if Primitive.is_a?(other, Integer)
+      result = pow_for_special_angle(other)
+      return result if result
     end
     if Primitive.is_a?(other, Complex)
       r, theta = polar
@@ -150,11 +160,7 @@ class Complex < Numeric
         end
         z
       else
-        if defined? Rational
-          (Rational.__send__(:new_already_canonical, 1, 1) / self) ** -other
-        else
-          self ** Float(other)
-        end
+        (Rational.__send__(:new_already_canonical, 1, 1) / self) ** -other
       end
     elsif Complex.generic?(other)
       r, theta = polar
@@ -164,6 +170,57 @@ class Complex < Numeric
       x**y
     end
   end
+
+  # Like CRuby's complex_pow_for_special_angle(): when self is on an axis or a diagonal, the result of an Integer
+  # power is computed from the absolute value of the parts, so it is exact and keeps the parts' type,
+  # e.g. Complex(1, 1) ** 2 is (0+2i) and Complex(2, 0) ** -1 is ((1/2)+(0/1)*i). Returns nil otherwise.
+  private def pow_for_special_angle(other)
+    # dir is the angle of self in multiples of 45 degrees
+    if @imag == 0
+      x, dir = @real, 0
+    elsif @real == 0
+      x, dir = @imag, 2
+    elsif @real == @imag
+      x, dir = @real, 1
+    elsif @real == -@imag
+      x, dir = @imag, 3
+    else
+      return nil
+    end
+
+    if x < 0
+      x = -x
+      dir += 4
+    end
+
+    if dir.even?
+      zx = x ** other
+    else
+      # the absolute value of self is x * sqrt(2), so its square is 2 * x * x
+      zx = (2 * x * x) ** (other / 2)
+      zx *= x if other.odd?
+    end
+
+    zr, zi = SPECIAL_ANGLE_DIRECTIONS[(dir * other) % 8].map do |d|
+      case d
+      when 1 then zx
+      when -1 then -zx
+      else
+        if Primitive.is_a?(zx, Float)
+          0.0
+        elsif Primitive.is_a?(zx, Rational)
+          Rational.__send__(:new_already_canonical, 0, 1)
+        else
+          0
+        end
+      end
+    end
+    Complex(zr, zi)
+  end
+
+  # the signs of the real and imaginary parts for each multiple of 45 degrees
+  SPECIAL_ANGLE_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].freeze
+  private_constant :SPECIAL_ANGLE_DIRECTIONS
 
   def abs
     Math.hypot(@real, @imag)
@@ -248,22 +305,22 @@ class Complex < Numeric
   end
 
   def to_f
-    raise RangeError, "can't convert #{self} into Float" unless !Primitive.is_a?(imag, Float) && imag == 0
+    raise RangeError, "can't convert #{self} into Float" unless Truffle::ComplexOperations.exact_zero?(imag)
     real.to_f
   end
 
   def to_i
-    raise RangeError, "can't convert #{self} into Integer" unless !Primitive.is_a?(imag, Float) && imag == 0
+    raise RangeError, "can't convert #{self} into Integer" unless Truffle::ComplexOperations.exact_zero?(imag)
     real.to_i
   end
 
   def to_r
-    raise RangeError, "can't convert #{self} into Rational" unless !Primitive.is_a?(imag, Float) && imag == 0
+    raise RangeError, "can't convert #{self} into Rational" unless Truffle::ComplexOperations.exact_zero?(imag)
     real.to_r
   end
 
   def rationalize(eps = nil)
-    raise RangeError, "can't' convert #{self} into Rational" unless !Primitive.is_a?(imag, Float) && imag == 0
+    raise RangeError, "can't' convert #{self} into Rational" unless Truffle::ComplexOperations.exact_zero?(imag)
     real.rationalize(eps)
   end
 
@@ -313,7 +370,11 @@ class Complex < Numeric
     raise TypeError, "#{Primitive.class(other)} can't be coerced into Complex" unless Primitive.is_a?(other, Numeric)
 
     # FIXME
-    self / other
+    if Primitive.is_a?(other, Complex)
+      (self * other.conjugate).fdiv(other.abs2)
+    else
+      Complex(real.fdiv(other), imag.fdiv(other))
+    end
   end
 
   private def marshal_dump

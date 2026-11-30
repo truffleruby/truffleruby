@@ -46,6 +46,9 @@ copy_c_files_and_makefile src/main/c/prism-gem
 # Copy .rb files
 cp -R $PRISM/lib/* lib/mri
 
+# 3. Generate Ruby::Prism (lib/mri/ruby/prism) from the .rb files of the default gem
+ruby tool/generate-ruby-prism.rb
+
 # Copy Prism tests (and override the ones from the MRI import)
 rm -rf test/mri/tests/prism
 cp -R $PRISM/test/prism test/mri/tests/
@@ -65,10 +68,14 @@ cp $PRISM/prism.generated.gemspec "lib/gems/specifications/default/prism-$VERSIO
 rm $PRISM/prism.generated.gemspec
 rm $PRISM/prism.gem
 
+git add src/main/c/{prism-gem,yarp} test/mri/{snapshots,tests/prism} lib/mri/prism.rb lib/mri/prism lib/mri/ruby/prism.rb lib/mri/ruby/prism src/yarp lib/gems/specifications/default/prism*
+
 cat <<'EOF'
 
 MANUAL STEPS:
-* Update versions.json
-* Run `jt test gems default-bundled-gems`
-* Commit the result e.g. `git commit -am 'Update Prism version in tests'`
+* Commit the result with message `Import ruby/prism@COMMIT`
+* If the version changed:
+  * Update versions.json
+  * Run `jt --build test gems default-bundled-gems`
+  * Commit the result e.g. `git commit -am 'Update Prism version in tests'`
 EOF

@@ -207,27 +207,9 @@ static inline VALUE rb_tr_up_send0_ancestors(VALUE v0) {
   return result;
 }
 
-extern int (*rb_tr_up_impl_send0_b_ascii_compatible_p)(VALUE v0);
-static inline int rb_tr_up_send0_b_ascii_compatible_p(VALUE v0) {
-  int result = rb_tr_up_impl_send0_b_ascii_compatible_p(v0);
-  if (UNLIKELY(rb_tr_pending_exception)) {
-    rb_tr_longjmp_from_java_exception();
-  }
-  return result;
-}
-
 extern int (*rb_tr_up_impl_send0_b_ascii_only_p)(VALUE v0);
 static inline int rb_tr_up_send0_b_ascii_only_p(VALUE v0) {
   int result = rb_tr_up_impl_send0_b_ascii_only_p(v0);
-  if (UNLIKELY(rb_tr_pending_exception)) {
-    rb_tr_longjmp_from_java_exception();
-  }
-  return result;
-}
-
-extern int (*rb_tr_up_impl_send0_b_dummy_p)(VALUE v0);
-static inline int rb_tr_up_send0_b_dummy_p(VALUE v0) {
-  int result = rb_tr_up_impl_send0_b_dummy_p(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
   }
@@ -432,15 +414,6 @@ static inline VALUE rb_tr_up_send0_getbyte(VALUE v0) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_send0_gets)(VALUE v0);
-static inline VALUE rb_tr_up_send0_gets(VALUE v0) {
-  VALUE result = rb_tr_up_impl_send0_gets(v0);
-  if (UNLIKELY(rb_tr_pending_exception)) {
-    rb_tr_longjmp_from_java_exception();
-  }
-  return result;
-}
-
 extern int (*rb_tr_up_impl_send0_i_arity)(VALUE v0);
 static inline int rb_tr_up_send0_i_arity(VALUE v0) {
   int result = rb_tr_up_impl_send0_i_arity(v0);
@@ -543,6 +516,15 @@ static inline long rb_tr_up_send0_l_tv_sec(VALUE v0) {
 extern long (*rb_tr_up_impl_send0_l_tv_usec)(VALUE v0);
 static inline long rb_tr_up_send0_l_tv_usec(VALUE v0) {
   long result = rb_tr_up_impl_send0_l_tv_usec(v0);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+  return result;
+}
+
+extern VALUE (*rb_tr_up_impl_send0_lambda_p)(VALUE v0);
+static inline VALUE rb_tr_up_send0_lambda_p(VALUE v0) {
+  VALUE result = rb_tr_up_impl_send0_lambda_p(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
   }
@@ -1088,8 +1070,8 @@ static inline VALUE rb_tr_up_send2_at(VALUE v0, VALUE v1, VALUE v2) {
   return result;
 }
 
-extern int (*rb_tr_up_impl_send2_b_const_defined_p)(VALUE v0, VALUE v1, VALUE v2);
-static inline int rb_tr_up_send2_b_const_defined_p(VALUE v0, VALUE v1, VALUE v2) {
+extern int (*rb_tr_up_impl_send2_b_const_defined_p)(VALUE v0, ID v1, VALUE v2);
+static inline int rb_tr_up_send2_b_const_defined_p(VALUE v0, ID v1, VALUE v2) {
   int result = rb_tr_up_impl_send2_b_const_defined_p(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1115,8 +1097,8 @@ static inline VALUE rb_tr_up_send2_compatible_p(VALUE v0, VALUE v1, VALUE v2) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_send2_const_get)(VALUE v0, VALUE v1, VALUE v2);
-static inline VALUE rb_tr_up_send2_const_get(VALUE v0, VALUE v1, VALUE v2) {
+extern VALUE (*rb_tr_up_impl_send2_const_get)(VALUE v0, ID v1, VALUE v2);
+static inline VALUE rb_tr_up_send2_const_get(VALUE v0, ID v1, VALUE v2) {
   VALUE result = rb_tr_up_impl_send2_const_get(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1160,14 +1142,6 @@ static inline void rb_tr_up_send3_o_aset(VALUE v0, VALUE v1, VALUE v2, VALUE v3)
 extern void (*rb_tr_up_impl_make_binary_if_not_ascii_only)(VALUE v0);
 static inline void rb_tr_up_make_binary_if_not_ascii_only(VALUE v0) {
   rb_tr_up_impl_make_binary_if_not_ascii_only(v0);
-  if (UNLIKELY(rb_tr_pending_exception)) {
-    rb_tr_longjmp_from_java_exception();
-  }
-}
-
-extern void (*rb_tr_up_impl_mark_object_on_call_exit)(VALUE v0);
-static inline void rb_tr_up_mark_object_on_call_exit(VALUE v0) {
-  rb_tr_up_impl_mark_object_on_call_exit(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
   }
@@ -1263,8 +1237,8 @@ static inline int rb_tr_up_rb_absint_singlebit_p(VALUE v0) {
   return result;
 }
 
-extern void (*rb_tr_up_impl_rb_alias)(VALUE v0, VALUE v1, VALUE v2);
-static inline void rb_tr_up_rb_alias(VALUE v0, VALUE v1, VALUE v2) {
+extern void (*rb_tr_up_impl_rb_alias)(VALUE v0, ID v1, ID v2);
+static inline void rb_tr_up_rb_alias(VALUE v0, ID v1, ID v2) {
   rb_tr_up_impl_rb_alias(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1280,8 +1254,8 @@ static inline VALUE rb_tr_up_rb_any_to_s(VALUE v0) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_apply)(VALUE v0, VALUE v1, VALUE v2);
-static inline VALUE rb_tr_up_rb_apply(VALUE v0, VALUE v1, VALUE v2) {
+extern VALUE (*rb_tr_up_impl_rb_apply)(VALUE v0, ID v1, VALUE v2);
+static inline VALUE rb_tr_up_rb_apply(VALUE v0, ID v1, VALUE v2) {
   VALUE result = rb_tr_up_impl_rb_apply(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1334,6 +1308,15 @@ static inline VALUE rb_tr_up_rb_ary_new_from_values(const void *v0, long v1) {
   return result;
 }
 
+extern VALUE (*rb_tr_up_impl_rb_ary_resize)(VALUE v0, long v1);
+static inline VALUE rb_tr_up_rb_ary_resize(VALUE v0, long v1) {
+  VALUE result = rb_tr_up_impl_rb_ary_resize(v0, v1);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+  return result;
+}
+
 extern int (*rb_tr_up_impl_rb_ascii8bit_encindex)(void);
 static inline int rb_tr_up_rb_ascii8bit_encindex(void) {
   int result = rb_tr_up_impl_rb_ascii8bit_encindex();
@@ -1343,8 +1326,8 @@ static inline int rb_tr_up_rb_ascii8bit_encindex(void) {
   return result;
 }
 
-extern void (*rb_tr_up_impl_rb_attr)(VALUE v0, VALUE v1, int v2, int v3, int v4);
-static inline void rb_tr_up_rb_attr(VALUE v0, VALUE v1, int v2, int v3, int v4) {
+extern void (*rb_tr_up_impl_rb_attr)(VALUE v0, ID v1, int v2, int v3, int v4);
+static inline void rb_tr_up_rb_attr(VALUE v0, ID v1, int v2, int v3, int v4) {
   rb_tr_up_impl_rb_attr(v0, v1, v2, v3, v4);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1387,8 +1370,8 @@ static inline VALUE rb_tr_up_rb_big_sign(VALUE v0) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_block_call)(VALUE v0, VALUE v1, VALUE v2, const void *v3, const void *v4);
-static inline VALUE rb_tr_up_rb_block_call(VALUE v0, VALUE v1, VALUE v2, const void *v3, const void *v4) {
+extern VALUE (*rb_tr_up_impl_rb_block_call)(VALUE v0, ID v1, VALUE v2, const void *v3, const void *v4);
+static inline VALUE rb_tr_up_rb_block_call(VALUE v0, ID v1, VALUE v2, const void *v3, const void *v4) {
   VALUE result = rb_tr_up_impl_rb_block_call(v0, v1, v2, v3, v4);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1466,8 +1449,8 @@ static inline void rb_tr_up_rb_check_frozen(VALUE v0) {
   }
 }
 
-extern VALUE (*rb_tr_up_impl_rb_check_funcall)(VALUE v0, VALUE v1, VALUE v2);
-static inline VALUE rb_tr_up_rb_check_funcall(VALUE v0, VALUE v1, VALUE v2) {
+extern VALUE (*rb_tr_up_impl_rb_check_funcall)(VALUE v0, ID v1, VALUE v2);
+static inline VALUE rb_tr_up_rb_check_funcall(VALUE v0, ID v1, VALUE v2) {
   VALUE result = rb_tr_up_impl_rb_check_funcall(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1618,8 +1601,8 @@ static inline VALUE rb_tr_up_rb_complex_set_real(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern int (*rb_tr_up_impl_rb_const_defined)(VALUE v0, VALUE v1);
-static inline int rb_tr_up_rb_const_defined(VALUE v0, VALUE v1) {
+extern int (*rb_tr_up_impl_rb_const_defined)(VALUE v0, ID v1);
+static inline int rb_tr_up_rb_const_defined(VALUE v0, ID v1) {
   int result = rb_tr_up_impl_rb_const_defined(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1627,8 +1610,8 @@ static inline int rb_tr_up_rb_const_defined(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_const_get)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_const_get(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_const_get)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_const_get(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_const_get(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1636,8 +1619,8 @@ static inline VALUE rb_tr_up_rb_const_get(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_const_get_from)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_const_get_from(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_const_get_from)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_const_get_from(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_const_get_from(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1645,8 +1628,8 @@ static inline VALUE rb_tr_up_rb_const_get_from(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_const_remove)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_const_remove(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_const_remove)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_const_remove(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_const_remove(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1654,8 +1637,8 @@ static inline VALUE rb_tr_up_rb_const_remove(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern void (*rb_tr_up_impl_rb_const_set)(VALUE v0, VALUE v1, VALUE v2);
-static inline void rb_tr_up_rb_const_set(VALUE v0, VALUE v1, VALUE v2) {
+extern void (*rb_tr_up_impl_rb_const_set)(VALUE v0, ID v1, VALUE v2);
+static inline void rb_tr_up_rb_const_set(VALUE v0, ID v1, VALUE v2) {
   rb_tr_up_impl_rb_const_set(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1723,8 +1706,8 @@ static inline void rb_tr_up_rb_cv_set(VALUE v0, VALUE v1, VALUE v2) {
   }
 }
 
-extern VALUE (*rb_tr_up_impl_rb_cvar_defined)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_cvar_defined(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_cvar_defined)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_cvar_defined(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_cvar_defined(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1732,8 +1715,8 @@ static inline VALUE rb_tr_up_rb_cvar_defined(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_cvar_get)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_cvar_get(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_cvar_get)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_cvar_get(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_cvar_get(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1741,8 +1724,8 @@ static inline VALUE rb_tr_up_rb_cvar_get(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern void (*rb_tr_up_impl_rb_cvar_set)(VALUE v0, VALUE v1, VALUE v2);
-static inline void rb_tr_up_rb_cvar_set(VALUE v0, VALUE v1, VALUE v2) {
+extern void (*rb_tr_up_impl_rb_cvar_set)(VALUE v0, ID v1, VALUE v2);
+static inline void rb_tr_up_rb_cvar_set(VALUE v0, ID v1, VALUE v2) {
   rb_tr_up_impl_rb_cvar_set(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1820,16 +1803,16 @@ static inline void rb_tr_up_rb_define_alloc_func(VALUE v0, const void *v1) {
   }
 }
 
-extern void (*rb_tr_up_impl_rb_define_attr)(VALUE v0, VALUE v1, int v2, int v3);
-static inline void rb_tr_up_rb_define_attr(VALUE v0, VALUE v1, int v2, int v3) {
+extern void (*rb_tr_up_impl_rb_define_attr)(VALUE v0, ID v1, int v2, int v3);
+static inline void rb_tr_up_rb_define_attr(VALUE v0, ID v1, int v2, int v3) {
   rb_tr_up_impl_rb_define_attr(v0, v1, v2, v3);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
   }
 }
 
-extern VALUE (*rb_tr_up_impl_rb_define_class_under)(VALUE v0, VALUE v1, VALUE v2);
-static inline VALUE rb_tr_up_rb_define_class_under(VALUE v0, VALUE v1, VALUE v2) {
+extern VALUE (*rb_tr_up_impl_rb_define_class_under)(VALUE v0, ID v1, VALUE v2);
+static inline VALUE rb_tr_up_rb_define_class_under(VALUE v0, ID v1, VALUE v2) {
   VALUE result = rb_tr_up_impl_rb_define_class_under(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -1953,15 +1936,6 @@ static inline VALUE rb_tr_up_rb_enc_from_native_encoding(long v0) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_enc_get)(VALUE v0);
-static inline VALUE rb_tr_up_rb_enc_get(VALUE v0) {
-  VALUE result = rb_tr_up_impl_rb_enc_get(v0);
-  if (UNLIKELY(rb_tr_pending_exception)) {
-    rb_tr_longjmp_from_java_exception();
-  }
-  return result;
-}
-
 extern int (*rb_tr_up_impl_rb_enc_get_index)(VALUE v0);
 static inline int rb_tr_up_rb_enc_get_index(VALUE v0) {
   int result = rb_tr_up_impl_rb_enc_get_index(v0);
@@ -2010,24 +1984,6 @@ static inline int rb_tr_up_rb_enc_mbc_to_codepoint(VALUE v0) {
 extern int (*rb_tr_up_impl_rb_enc_mbclen)(VALUE v0);
 static inline int rb_tr_up_rb_enc_mbclen(VALUE v0) {
   int result = rb_tr_up_impl_rb_enc_mbclen(v0);
-  if (UNLIKELY(rb_tr_pending_exception)) {
-    rb_tr_longjmp_from_java_exception();
-  }
-  return result;
-}
-
-extern int (*rb_tr_up_impl_rb_enc_mbmaxlen)(VALUE v0);
-static inline int rb_tr_up_rb_enc_mbmaxlen(VALUE v0) {
-  int result = rb_tr_up_impl_rb_enc_mbmaxlen(v0);
-  if (UNLIKELY(rb_tr_pending_exception)) {
-    rb_tr_longjmp_from_java_exception();
-  }
-  return result;
-}
-
-extern int (*rb_tr_up_impl_rb_enc_mbminlen)(VALUE v0);
-static inline int rb_tr_up_rb_enc_mbminlen(VALUE v0) {
-  int result = rb_tr_up_impl_rb_enc_mbminlen(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
   }
@@ -2192,6 +2148,15 @@ static inline VALUE rb_tr_up_rb_exec_recursive(const void *v0, long v1, const vo
   return result;
 }
 
+extern VALUE (*rb_tr_up_impl_rb_exec_recursive_paired)(const void *v0, long v1, long v2, const void *v3);
+static inline VALUE rb_tr_up_rb_exec_recursive_paired(const void *v0, long v1, long v2, const void *v3) {
+  VALUE result = rb_tr_up_impl_rb_exec_recursive_paired(v0, v1, v2, v3);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+  return result;
+}
+
 extern VALUE (*rb_tr_up_impl_rb_f_global_variables)(void);
 static inline VALUE rb_tr_up_rb_f_global_variables(void) {
   VALUE result = rb_tr_up_impl_rb_f_global_variables();
@@ -2334,8 +2299,8 @@ static inline VALUE rb_tr_up_rb_fs(void) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_funcall_with_block)(VALUE v0, VALUE v1, const void *v2, long v3, VALUE v4);
-static inline VALUE rb_tr_up_rb_funcall_with_block(VALUE v0, VALUE v1, const void *v2, long v3, VALUE v4) {
+extern VALUE (*rb_tr_up_impl_rb_funcall_with_block)(VALUE v0, ID v1, const void *v2, long v3, VALUE v4);
+static inline VALUE rb_tr_up_rb_funcall_with_block(VALUE v0, ID v1, const void *v2, long v3, VALUE v4) {
   VALUE result = rb_tr_up_impl_rb_funcall_with_block(v0, v1, v2, v3, v4);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2343,8 +2308,8 @@ static inline VALUE rb_tr_up_rb_funcall_with_block(VALUE v0, VALUE v1, const voi
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_funcall_with_block_keywords)(VALUE v0, VALUE v1, const void *v2, long v3, VALUE v4);
-static inline VALUE rb_tr_up_rb_funcall_with_block_keywords(VALUE v0, VALUE v1, const void *v2, long v3, VALUE v4) {
+extern VALUE (*rb_tr_up_impl_rb_funcall_with_block_keywords)(VALUE v0, ID v1, const void *v2, long v3, VALUE v4);
+static inline VALUE rb_tr_up_rb_funcall_with_block_keywords(VALUE v0, ID v1, const void *v2, long v3, VALUE v4) {
   VALUE result = rb_tr_up_impl_rb_funcall_with_block_keywords(v0, v1, v2, v3, v4);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2352,8 +2317,8 @@ static inline VALUE rb_tr_up_rb_funcall_with_block_keywords(VALUE v0, VALUE v1, 
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_funcallv)(VALUE v0, VALUE v1, const void *v2, long v3);
-static inline VALUE rb_tr_up_rb_funcallv(VALUE v0, VALUE v1, const void *v2, long v3) {
+extern VALUE (*rb_tr_up_impl_rb_funcallv)(VALUE v0, ID v1, const void *v2, long v3);
+static inline VALUE rb_tr_up_rb_funcallv(VALUE v0, ID v1, const void *v2, long v3) {
   VALUE result = rb_tr_up_impl_rb_funcallv(v0, v1, v2, v3);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2361,8 +2326,8 @@ static inline VALUE rb_tr_up_rb_funcallv(VALUE v0, VALUE v1, const void *v2, lon
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_funcallv_keywords)(VALUE v0, VALUE v1, const void *v2, long v3);
-static inline VALUE rb_tr_up_rb_funcallv_keywords(VALUE v0, VALUE v1, const void *v2, long v3) {
+extern VALUE (*rb_tr_up_impl_rb_funcallv_keywords)(VALUE v0, ID v1, const void *v2, long v3);
+static inline VALUE rb_tr_up_rb_funcallv_keywords(VALUE v0, ID v1, const void *v2, long v3) {
   VALUE result = rb_tr_up_impl_rb_funcallv_keywords(v0, v1, v2, v3);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2370,8 +2335,8 @@ static inline VALUE rb_tr_up_rb_funcallv_keywords(VALUE v0, VALUE v1, const void
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_funcallv_public)(VALUE v0, VALUE v1, const void *v2, long v3);
-static inline VALUE rb_tr_up_rb_funcallv_public(VALUE v0, VALUE v1, const void *v2, long v3) {
+extern VALUE (*rb_tr_up_impl_rb_funcallv_public)(VALUE v0, ID v1, const void *v2, long v3);
+static inline VALUE rb_tr_up_rb_funcallv_public(VALUE v0, ID v1, const void *v2, long v3) {
   VALUE result = rb_tr_up_impl_rb_funcallv_public(v0, v1, v2, v3);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2552,8 +2517,8 @@ static inline long rb_tr_up_rb_hash_start(long v0) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_id2str)(VALUE v0);
-static inline VALUE rb_tr_up_rb_id2str(VALUE v0) {
+extern VALUE (*rb_tr_up_impl_rb_id2str)(ID v0);
+static inline VALUE rb_tr_up_rb_id2str(ID v0) {
   VALUE result = rb_tr_up_impl_rb_id2str(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2561,8 +2526,8 @@ static inline VALUE rb_tr_up_rb_id2str(VALUE v0) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_id_attrset)(VALUE v0);
-static inline VALUE rb_tr_up_rb_id_attrset(VALUE v0) {
+extern VALUE (*rb_tr_up_impl_rb_id_attrset)(ID v0);
+static inline VALUE rb_tr_up_rb_id_attrset(ID v0) {
   VALUE result = rb_tr_up_impl_rb_id_attrset(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2687,6 +2652,15 @@ static inline int rb_tr_up_rb_io_mode(VALUE v0) {
   return result;
 }
 
+extern VALUE (*rb_tr_up_impl_rb_io_gets)(VALUE v0);
+static inline VALUE rb_tr_up_rb_io_gets(VALUE v0) {
+  VALUE result = rb_tr_up_impl_rb_io_gets(v0);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+  return result;
+}
+
 extern VALUE (*rb_tr_up_impl_rb_io_open_descriptor)(VALUE v0, VALUE v1, VALUE v2, VALUE v3, VALUE v4, VALUE v5, VALUE v6, VALUE v7, VALUE v8);
 static inline VALUE rb_tr_up_rb_io_open_descriptor(VALUE v0, VALUE v1, VALUE v2, VALUE v3, VALUE v4, VALUE v5, VALUE v6, VALUE v7, VALUE v8) {
   VALUE result = rb_tr_up_impl_rb_io_open_descriptor(v0, v1, v2, v3, v4, v5, v6, v7, v8);
@@ -2732,8 +2706,8 @@ static inline VALUE rb_tr_up_rb_io_puts(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern int (*rb_tr_up_impl_rb_is_class_id)(VALUE v0);
-static inline int rb_tr_up_rb_is_class_id(VALUE v0) {
+extern int (*rb_tr_up_impl_rb_is_class_id)(ID v0);
+static inline int rb_tr_up_rb_is_class_id(ID v0) {
   int result = rb_tr_up_impl_rb_is_class_id(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2741,8 +2715,8 @@ static inline int rb_tr_up_rb_is_class_id(VALUE v0) {
   return result;
 }
 
-extern int (*rb_tr_up_impl_rb_is_const_id)(VALUE v0);
-static inline int rb_tr_up_rb_is_const_id(VALUE v0) {
+extern int (*rb_tr_up_impl_rb_is_const_id)(ID v0);
+static inline int rb_tr_up_rb_is_const_id(ID v0) {
   int result = rb_tr_up_impl_rb_is_const_id(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2750,8 +2724,8 @@ static inline int rb_tr_up_rb_is_const_id(VALUE v0) {
   return result;
 }
 
-extern int (*rb_tr_up_impl_rb_is_instance_id)(VALUE v0);
-static inline int rb_tr_up_rb_is_instance_id(VALUE v0) {
+extern int (*rb_tr_up_impl_rb_is_instance_id)(ID v0);
+static inline int rb_tr_up_rb_is_instance_id(ID v0) {
   int result = rb_tr_up_impl_rb_is_instance_id(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2785,8 +2759,8 @@ static inline VALUE rb_tr_up_rb_ivar_count(VALUE v0) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_ivar_defined)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_ivar_defined(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_ivar_defined)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_ivar_defined(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_ivar_defined(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2802,8 +2776,8 @@ static inline void rb_tr_up_rb_ivar_foreach(VALUE v0, const void *v1, const void
   }
 }
 
-extern VALUE (*rb_tr_up_impl_rb_ivar_get)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_ivar_get(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_ivar_get)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_ivar_get(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_ivar_get(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -2820,8 +2794,8 @@ static inline VALUE rb_tr_up_rb_ivar_lookup(VALUE v0, VALUE v1, VALUE v2) {
   return result;
 }
 
-extern void (*rb_tr_up_impl_rb_ivar_set)(VALUE v0, VALUE v1, VALUE v2);
-static inline void rb_tr_up_rb_ivar_set(VALUE v0, VALUE v1, VALUE v2) {
+extern void (*rb_tr_up_impl_rb_ivar_set)(VALUE v0, ID v1, VALUE v2);
+static inline void rb_tr_up_rb_ivar_set(VALUE v0, ID v1, VALUE v2) {
   rb_tr_up_impl_rb_ivar_set(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -3095,8 +3069,8 @@ static inline long rb_tr_up_rb_num2ulong(VALUE v0) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_num_coerce_bin)(VALUE v0, VALUE v1, VALUE v2);
-static inline VALUE rb_tr_up_rb_num_coerce_bin(VALUE v0, VALUE v1, VALUE v2) {
+extern VALUE (*rb_tr_up_impl_rb_num_coerce_bin)(VALUE v0, VALUE v1, ID v2);
+static inline VALUE rb_tr_up_rb_num_coerce_bin(VALUE v0, VALUE v1, ID v2) {
   VALUE result = rb_tr_up_impl_rb_num_coerce_bin(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -3104,8 +3078,8 @@ static inline VALUE rb_tr_up_rb_num_coerce_bin(VALUE v0, VALUE v1, VALUE v2) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_num_coerce_cmp)(VALUE v0, VALUE v1, VALUE v2);
-static inline VALUE rb_tr_up_rb_num_coerce_cmp(VALUE v0, VALUE v1, VALUE v2) {
+extern VALUE (*rb_tr_up_impl_rb_num_coerce_cmp)(VALUE v0, VALUE v1, ID v2);
+static inline VALUE rb_tr_up_rb_num_coerce_cmp(VALUE v0, VALUE v1, ID v2) {
   VALUE result = rb_tr_up_impl_rb_num_coerce_cmp(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -3113,8 +3087,8 @@ static inline VALUE rb_tr_up_rb_num_coerce_cmp(VALUE v0, VALUE v1, VALUE v2) {
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_num_coerce_relop)(VALUE v0, VALUE v1, VALUE v2);
-static inline VALUE rb_tr_up_rb_num_coerce_relop(VALUE v0, VALUE v1, VALUE v2) {
+extern VALUE (*rb_tr_up_impl_rb_num_coerce_relop)(VALUE v0, VALUE v1, ID v2);
+static inline VALUE rb_tr_up_rb_num_coerce_relop(VALUE v0, VALUE v1, ID v2) {
   VALUE result = rb_tr_up_impl_rb_num_coerce_relop(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -3256,8 +3230,8 @@ static inline VALUE rb_tr_up_rb_obj_method(VALUE v0, VALUE v1) {
   return result;
 }
 
-extern int (*rb_tr_up_impl_rb_obj_method_arity)(VALUE v0, VALUE v1);
-static inline int rb_tr_up_rb_obj_method_arity(VALUE v0, VALUE v1) {
+extern int (*rb_tr_up_impl_rb_obj_method_arity)(VALUE v0, ID v1);
+static inline int rb_tr_up_rb_obj_method_arity(VALUE v0, ID v1) {
   int result = rb_tr_up_impl_rb_obj_method_arity(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -3454,8 +3428,8 @@ static inline VALUE rb_tr_up_rb_rescue2(const void *v0, const void *v1, const vo
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_respond_to)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_respond_to(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_respond_to)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_respond_to(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_respond_to(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -3765,8 +3739,8 @@ static inline VALUE rb_tr_up_rb_struct_define_under_no_splat(VALUE v0, VALUE v1,
   return result;
 }
 
-extern VALUE (*rb_tr_up_impl_rb_struct_getmember)(VALUE v0, VALUE v1);
-static inline VALUE rb_tr_up_rb_struct_getmember(VALUE v0, VALUE v1) {
+extern VALUE (*rb_tr_up_impl_rb_struct_getmember)(VALUE v0, ID v1);
+static inline VALUE rb_tr_up_rb_struct_getmember(VALUE v0, ID v1) {
   VALUE result = rb_tr_up_impl_rb_struct_getmember(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
@@ -4065,6 +4039,15 @@ static inline VALUE rb_tr_up_rb_tr_obj_equal(VALUE v0, VALUE v1) {
   return result;
 }
 
+extern VALUE (*rb_tr_up_impl_rb_tr_ractor_local_storage_value_lookup)(VALUE v0);
+static inline VALUE rb_tr_up_rb_tr_ractor_local_storage_value_lookup(VALUE v0) {
+  VALUE result = rb_tr_up_impl_rb_tr_ractor_local_storage_value_lookup(v0);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+  return result;
+}
+
 extern void (*rb_tr_up_impl_rb_tr_set_default_alloc_func)(VALUE v0, const void *v1);
 static inline void rb_tr_up_rb_tr_set_default_alloc_func(VALUE v0, const void *v1) {
   rb_tr_up_impl_rb_tr_set_default_alloc_func(v0, v1);
@@ -4170,8 +4153,8 @@ static inline VALUE rb_tr_up_rb_ulong2num(long v0) {
   return result;
 }
 
-extern void (*rb_tr_up_impl_rb_undef)(VALUE v0, VALUE v1);
-static inline void rb_tr_up_rb_undef(VALUE v0, VALUE v1) {
+extern void (*rb_tr_up_impl_rb_undef)(VALUE v0, ID v1);
+static inline void rb_tr_up_rb_undef(VALUE v0, ID v1) {
   rb_tr_up_impl_rb_undef(v0, v1);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();

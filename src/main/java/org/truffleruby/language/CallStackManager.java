@@ -16,7 +16,6 @@ import java.util.function.Predicate;
 import org.truffleruby.RubyContext;
 import org.truffleruby.annotations.SuppressFBWarnings;
 import org.truffleruby.collections.Memo;
-import org.truffleruby.core.CoreLibrary;
 import org.truffleruby.core.array.ArrayUtils;
 import org.truffleruby.language.arguments.RubyArguments;
 import org.truffleruby.language.backtrace.Backtrace;
@@ -64,14 +63,6 @@ public final class CallStackManager {
     }
 
     @TruffleBoundary
-    public Frame getNonJavaCoreCallerFrame(FrameAccess frameAccess) {
-        return getCallerFrame(f -> {
-            final Frame frame = f.getFrame(FrameAccess.READ_ONLY);
-            return isRubyFrame(frame) && !isJavaCore(tryGetMethod(frame));
-        }, frameAccess);
-    }
-
-    @TruffleBoundary
     public <R> R iterateFrameNotInModules(Object[] modules, Function<FrameInstance, R> action) {
         final Memo<Boolean> skippedFirstFrameFound = new Memo<>(false);
 
@@ -105,13 +96,6 @@ public final class CallStackManager {
         }, f -> f.getCallNode());
     }
 
-    // Method
-
-    @TruffleBoundary
-    public InternalMethod getCallingMethod() {
-        return tryGetMethod(getCallerFrame(FrameAccess.READ_ONLY));
-    }
-
     // SourceSection
 
     @TruffleBoundary
@@ -138,6 +122,16 @@ public final class CallStackManager {
                 return null; // Go to the next frame
             }
         });
+    }
+
+    /** The SourceSection of the call site in the closest caller frame which has an available SourceSection, e.g. for
+     * the :c_call TracePoint event */
+    @TruffleBoundary
+    public SourceSection getCallerSourceSection() {
+        return iterateFrames(1, frameInstance -> {
+            final Node callNode = frameInstance.getCallNode();
+            return callNode != null && BacktraceFormatter.isAvailable(callNode.getEncapsulatingSourceSection());
+        }, frameInstance -> frameInstance.getCallNode().getEncapsulatingSourceSection());
     }
 
     // Internals
@@ -200,11 +194,6 @@ public final class CallStackManager {
 
     private static InternalMethod tryGetMethod(Frame frame) {
         return RubyArguments.tryGetMethod(frame);
-    }
-
-    public static boolean isJavaCore(InternalMethod method) {
-        return method != null &&
-                method.getSharedMethodInfo().getSourceSection() == CoreLibrary.JAVA_CORE_SOURCE_SECTION;
     }
 
     // Backtraces
