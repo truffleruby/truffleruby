@@ -184,9 +184,10 @@ public abstract class YARPBaseTranslator extends AbstractNodeVisitor<RubyNode> {
         return rubyNode;
     }
 
-    /* TODO: this should never be called on a SequenceNode, otherwise the position might be lost when the SequenceNode
-     * is flattened in another SequenceNode. */
     protected static RubyNode assignPositionOnly(Nodes.Node yarpNode, RubyNode rubyNode) {
+        // This should never be called on a SequenceNode, otherwise the position might be lost when the SequenceNode
+        // is flattened in another SequenceNode.
+        assert !(rubyNode instanceof SequenceNode) : "assignPositionOnly() should not be called on a SequenceNode";
         if (yarpNode.length == 0 && yarpNode.startOffset == 0) {
             // (0, 0) means unknown location, so do not set the source section and keep the node as !hasSource()
         } else {
@@ -205,9 +206,10 @@ public abstract class YARPBaseTranslator extends AbstractNodeVisitor<RubyNode> {
         rubyNode.unsafeSetSourceSection(first.startOffset, length);
     }
 
-    /* TODO: this should never be called on a SequenceNode, otherwise the position might be lost when the SequenceNode
-     * is flattened in another SequenceNode. */
     protected final void copyNewlineFlag(Nodes.Node yarpNode, RubyNode rubyNode) {
+        // This should never be called on a SequenceNode, otherwise the position might be lost when the SequenceNode
+        // is flattened in another SequenceNode.
+        assert !(rubyNode instanceof SequenceNode) : "copyNewlineFlag() should not be called on a SequenceNode";
         if (yarpNode.hasNewLineFlag()) {
             if (parseEnvironment.isCoverageEnabled()) {
                 rubyNode.unsafeSetIsCoverageLine();
