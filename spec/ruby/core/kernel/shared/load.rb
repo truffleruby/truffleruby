@@ -32,6 +32,27 @@ describe :kernel_load, shared: true do
       end
     end
 
+    it "prefers $LOAD_PATH over the current working directory" do
+      Dir.mktmpdir('truffleruby_load_spec') do |dir|
+        dir_one = File.join(dir, 'one')
+        Dir.mkdir dir_one
+        File.write(File.join(dir, 'load_fixture.rb'), "$rubyspec_load_path_precedence = :pwd\n")
+        File.write(File.join(dir_one, 'load_fixture.rb'), "$rubyspec_load_path_precedence = :load_path\n")
+
+        Dir.chdir(dir) do
+          original_load_path = $LOAD_PATH.dup
+          begin
+            $LOAD_PATH << dir_one
+            @object.load("load_fixture.rb").should == true
+            $rubyspec_load_path_precedence.should == :load_path
+          ensure
+            $LOAD_PATH.replace original_load_path
+            $rubyspec_load_path_precedence = nil
+          end
+        end
+      end
+    end
+
     # This behavior is specific to Kernel#load, it differs for Kernel#require
     it "does not look for a c-extension file when passed a path without extension (when no .rb is present)" do
       path = File.join CODE_LOADING_DIR, "a", "load_fixture"

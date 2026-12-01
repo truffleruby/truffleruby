@@ -400,17 +400,18 @@ module Kernel
       return Primitive.kernel_load File.expand_path(filename), module_to_wrap
     end
 
-    # try to resolve with current working directory
-    if Truffle::FileOperations.exist?(filename)
-      return Primitive.kernel_load File.expand_path(filename), module_to_wrap
-    end
-
     # try to find relative path in $LOAD_PATH
+    # #load should prioritize $LOAD_PATH before the current working directory (pwd)
     $LOAD_PATH.each do |dir|
       path = File.expand_path(File.join(dir, filename))
       if Truffle::FileOperations.exist?(path)
         return Primitive.kernel_load path, module_to_wrap
       end
+    end
+
+    # try to resolve with current working directory
+    if Truffle::FileOperations.exist?(filename)
+      return Primitive.kernel_load File.expand_path(filename), module_to_wrap
     end
 
     # file not found trigger an error
