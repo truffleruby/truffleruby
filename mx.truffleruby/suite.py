@@ -1,7 +1,7 @@
 suite = {
     "mxversion": "7.88.1",
     "name": "truffleruby",
-    "version": "40.1.0",
+    "version": "40.2.0",
     "release": False,
     "url": "https://github.com/truffleruby/truffleruby",
     "developer": {
@@ -570,6 +570,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         # Required to share code between the launcher and the rest,
@@ -601,6 +602,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         "TRUFFLERUBY-PROCESSOR": {
@@ -654,6 +656,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         "RUBY_POM": {

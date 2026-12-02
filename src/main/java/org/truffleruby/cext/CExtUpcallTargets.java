@@ -705,6 +705,18 @@ public abstract class CExtUpcallTargets {
         }
     }
 
+    private static final int INDEX_send0_lambda_p = nextUpcallIndex++;
+
+    @CExtUpcall
+    public static long upcall_send0_lambda_p(long v0) {
+        try {
+            return (long) runtime.upcall(INDEX_send0_lambda_p, v0);
+        } catch (Throwable t) {
+            reportException(runtime, t);
+            return 0L;
+        }
+    }
+
     private static final int INDEX_send0_length = nextUpcallIndex++;
 
     @CExtUpcall
@@ -2866,6 +2878,18 @@ public abstract class CExtUpcallTargets {
     public static long upcall_rb_exec_recursive(long v0, long v1, long v2) {
         try {
             return (long) runtime.upcall(INDEX_rb_exec_recursive, v0, v1, v2);
+        } catch (Throwable t) {
+            reportException(runtime, t);
+            return 0L;
+        }
+    }
+
+    private static final int INDEX_rb_exec_recursive_paired = nextUpcallIndex++;
+
+    @CExtUpcall
+    public static long upcall_rb_exec_recursive_paired(long v0, long v1, long v2, long v3) {
+        try {
+            return (long) runtime.upcall(INDEX_rb_exec_recursive_paired, v0, v1, v2, v3);
         } catch (Throwable t) {
             reportException(runtime, t);
             return 0L;
@@ -5391,6 +5415,18 @@ public abstract class CExtUpcallTargets {
         }
     }
 
+    private static final int INDEX_rb_tr_ractor_local_storage_value_lookup = nextUpcallIndex++;
+
+    @CExtUpcall
+    public static long upcall_rb_tr_ractor_local_storage_value_lookup(long v0) {
+        try {
+            return (long) runtime.upcall(INDEX_rb_tr_ractor_local_storage_value_lookup, v0);
+        } catch (Throwable t) {
+            reportException(runtime, t);
+            return 0L;
+        }
+    }
+
     private static final int INDEX_rb_tr_set_default_alloc_func = nextUpcallIndex++;
 
     @CExtUpcall
@@ -5774,6 +5810,7 @@ public abstract class CExtUpcallTargets {
             "upcall_send0_l_tv_nsec", "L(L)", "send", "tv_nsec", "L", "V",
             "upcall_send0_l_tv_sec", "L(L)", "send", "tv_sec", "L", "V",
             "upcall_send0_l_tv_usec", "L(L)", "send", "tv_usec", "L", "V",
+            "upcall_send0_lambda_p", "L(L)", "send", "lambda?", "V", "V",
             "upcall_send0_length", "L(L)", "send", "length", "V", "V",
             "upcall_send0_members", "L(L)", "send", "members", "V", "V",
             "upcall_send0_name", "L(L)", "send", "name", "V", "V",
@@ -5957,6 +5994,7 @@ public abstract class CExtUpcallTargets {
             "upcall_rb_exc_raise", "V(L)", "cext", "rb_exc_raise", "O", "V",
             "upcall_rb_exc_set_message", "V(LL)", "cext", "rb_exc_set_message", "O", "VV",
             "upcall_rb_exec_recursive", "L(LLL)", "cext", "rb_exec_recursive", "V", "LLL",
+            "upcall_rb_exec_recursive_paired", "L(LLLL)", "cext", "rb_exec_recursive_paired", "V", "LLLL",
             "upcall_rb_f_global_variables", "L()", "cext", "rb_f_global_variables", "V", "",
             "upcall_rb_f_notimplement", "L()", "cext", "rb_f_notimplement", "V", "",
             "upcall_rb_f_sprintf", "L(L)", "cext", "rb_f_sprintf", "V", "V",
@@ -6169,6 +6207,7 @@ public abstract class CExtUpcallTargets {
             "upcall_rb_tr_log_warning", "V(L)", "cext", "rb_tr_log_warning", "O", "V",
             "upcall_rb_tr_not_implemented", "V(L)", "cext", "rb_tr_not_implemented", "O", "V",
             "upcall_rb_tr_obj_equal", "L(LL)", "cext", "rb_tr_obj_equal", "V", "VV",
+            "upcall_rb_tr_ractor_local_storage_value_lookup", "L(L)", "cext", "rb_tr_ractor_local_storage_value_lookup", "V", "V",
             "upcall_rb_tr_set_default_alloc_func", "V(LL)", "cext", "rb_tr_set_default_alloc_func", "O", "VL",
             "upcall_rb_tr_set_flags", "V(LL)", "cext", "rb_tr_set_flags", "O", "VL",
             "upcall_rb_tr_sprintf", "L(LLL)", "cext", "rb_tr_sprintf", "V", "VLV",

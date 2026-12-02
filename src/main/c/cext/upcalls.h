@@ -522,6 +522,15 @@ static inline long rb_tr_up_send0_l_tv_usec(VALUE v0) {
   return result;
 }
 
+extern VALUE (*rb_tr_up_impl_send0_lambda_p)(VALUE v0);
+static inline VALUE rb_tr_up_send0_lambda_p(VALUE v0) {
+  VALUE result = rb_tr_up_impl_send0_lambda_p(v0);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+  return result;
+}
+
 extern VALUE (*rb_tr_up_impl_send0_length)(VALUE v0);
 static inline VALUE rb_tr_up_send0_length(VALUE v0) {
   VALUE result = rb_tr_up_impl_send0_length(v0);
@@ -2133,6 +2142,15 @@ static inline void rb_tr_up_rb_exc_set_message(VALUE v0, VALUE v1) {
 extern VALUE (*rb_tr_up_impl_rb_exec_recursive)(const void *v0, long v1, const void *v2);
 static inline VALUE rb_tr_up_rb_exec_recursive(const void *v0, long v1, const void *v2) {
   VALUE result = rb_tr_up_impl_rb_exec_recursive(v0, v1, v2);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+  return result;
+}
+
+extern VALUE (*rb_tr_up_impl_rb_exec_recursive_paired)(const void *v0, long v1, long v2, const void *v3);
+static inline VALUE rb_tr_up_rb_exec_recursive_paired(const void *v0, long v1, long v2, const void *v3) {
+  VALUE result = rb_tr_up_impl_rb_exec_recursive_paired(v0, v1, v2, v3);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
   }
@@ -4015,6 +4033,15 @@ static inline void rb_tr_up_rb_tr_not_implemented(VALUE v0) {
 extern VALUE (*rb_tr_up_impl_rb_tr_obj_equal)(VALUE v0, VALUE v1);
 static inline VALUE rb_tr_up_rb_tr_obj_equal(VALUE v0, VALUE v1) {
   VALUE result = rb_tr_up_impl_rb_tr_obj_equal(v0, v1);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+  return result;
+}
+
+extern VALUE (*rb_tr_up_impl_rb_tr_ractor_local_storage_value_lookup)(VALUE v0);
+static inline VALUE rb_tr_up_rb_tr_ractor_local_storage_value_lookup(VALUE v0) {
+  VALUE result = rb_tr_up_impl_rb_tr_ractor_local_storage_value_lookup(v0);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
   }

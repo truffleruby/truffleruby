@@ -2520,7 +2520,7 @@ public abstract class StringPrimitiveNodes {
 
     }
 
-    @Primitive(name = "string_is_character_head?", lowerFixnum = 1)
+    @Primitive(name = "string_character_head?", lowerFixnum = 1, isPublic = true)
     public abstract static class IsCharacterHeadPrimitiveNode extends PrimitiveArrayArgumentsNode {
 
         @Specialization

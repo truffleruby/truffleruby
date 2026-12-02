@@ -267,6 +267,11 @@ module Truffle::CExt
     array.size
   end
 
+  # Returns the value stored in the holder Array used by ractor-local storage or `undefined` if not set.
+  def rb_tr_ractor_local_storage_value_lookup(holder)
+    holder.empty? ? undefined : holder.first
+  end
+
   def rb_integer_bytes_string(value, num_words, word_length, msw_first, twos_comp, big_endian)
     Truffle::CExt.rb_integer_bytes(value, num_words, word_length, msw_first, twos_comp, big_endian).pack('C*')
   end
@@ -1244,15 +1249,7 @@ module Truffle::CExt
   Primitive.always_split self, :rb_set_foreach
 
   def rb_path_to_class(path)
-    begin
-      const = Object.const_get(path, false)
-    rescue NameError
-      raise ArgumentError, "undefined class/module #{path}"
-    end
-    unless Primitive.is_a?(const, ::Module)
-      raise TypeError, "#{path} does not refer to class/module"
-    end
-    const
+    Truffle::Type.rb_path_to_class(path)
   end
 
   def rb_proc_new(function, value)
@@ -2009,6 +2006,26 @@ module Truffle::CExt
     end
   end
   Primitive.always_split self, :rb_exec_recursive
+
+  # Like rb_exec_recursive, but the recursion is detected on the pair of obj and paired_obj
+  def rb_exec_recursive_paired(func, obj_handle, paired_obj_handle, arg)
+    obj = Primitive.cext_unwrap(obj_handle)
+    paired_obj = Primitive.cext_unwrap(paired_obj_handle)
+    result = nil
+
+    recursive = Truffle::ThreadOperations.detect_pair_recursion(obj, paired_obj) do
+      result = Primitive.cext_unwrap(Primitive.cext_invoke_l_llli(
+        POINTER2_INT_TO_POINTER_WRAPPER, func, obj_handle, arg, 0))
+    end
+
+    if recursive
+      Primitive.cext_unwrap(Primitive.cext_invoke_l_llli(
+        POINTER2_INT_TO_POINTER_WRAPPER, func, obj_handle, arg, 1))
+    else
+      result
+    end
+  end
+  Primitive.always_split self, :rb_exec_recursive_paired
 
   def rb_catch_obj(tag, func, data)
     use_cext_lock = Primitive.use_cext_lock?

@@ -36,6 +36,10 @@ int rb_proc_arity(VALUE self) {
   return rb_tr_up_send0_i_arity(self);
 }
 
+VALUE rb_proc_lambda_p(VALUE self) {
+  return rb_tr_up_send0_lambda_p(self);
+}
+
 VALUE rb_obj_is_proc(VALUE proc) {
   return rb_obj_is_kind_of(proc, rb_cProc);
 }
