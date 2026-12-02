@@ -13,8 +13,9 @@ jobs:
       matrix:
         arch: [aarch64]
         config:
-          - { parallelism: 1, max_ram_percentage: 100 } # the original
-          - { parallelism: 3, max_ram_percentage: 80 }
+          # default means not passing the option, i.e. using the Native Image default
+          - { parallelism: default, max_ram_percentage: default }
+          - { parallelism: 1, max_ram_percentage: default }
         repeat: [1, 2, 3]
     runs-on: 'macos-15'
     env:

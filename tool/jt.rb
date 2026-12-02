@@ -2556,9 +2556,13 @@ module Commands
       # We tried various combinations of CPUs and Xmx in https://github.com/truffleruby/truffleruby/pull/4067,
       # and the most consistent is Xmx7g 1CPU (median time ~1h31min),
       # and is also the second fastest after Xmx8g 1CPU (median time ~1h26min).
+      # "default" means not passing the option, i.e. using the Native Image default
       parallelism = ENV.fetch('JT_NATIVE_IMAGE_PARALLELISM', '1')
       max_ram_percentage = ENV.fetch('JT_NATIVE_IMAGE_MAX_RAM_PERCENTAGE', '100')
-      options = ["--extra-image-builder-argument=rubyvm:-J-XX:MaxRAMPercentage=#{max_ram_percentage}", "--extra-image-builder-argument=rubyvm:--parallelism=#{parallelism}", *options]
+      builder_args = []
+      builder_args << "-J-XX:MaxRAMPercentage=#{max_ram_percentage}" unless max_ram_percentage == 'default'
+      builder_args << "--parallelism=#{parallelism}" unless parallelism == 'default'
+      options = [*builder_args.map { |arg| "--extra-image-builder-argument=rubyvm:#{arg}" }, *options]
     end
 
     warning_as_error = !options.delete('--no-warning-as-error')
