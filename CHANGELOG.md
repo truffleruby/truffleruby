@@ -18,6 +18,12 @@ Incompatible Changes:
 Memory Footprint:
 
 
+# 40.1.1
+
+Bug fixes:
+
+* Fix `String#hash`, `String#==` and `Hash` lookups using a stale hash code after `String#setbyte` (#4636, @eregon).
+
 # 40.1.0
 
 New features:
