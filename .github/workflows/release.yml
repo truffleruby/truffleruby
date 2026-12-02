@@ -7,17 +7,19 @@ permissions:
 
 jobs:
   build_darwin:
-    name: Build darwin-${{ matrix.arch }} --parallelism=${{ matrix.parallelism }} MaxRAMPercentage=${{ matrix.max_ram_percentage }}
+    name: Build darwin-${{ matrix.arch }} --parallelism=${{ matrix.config.parallelism }} MaxRAMPercentage=${{ matrix.config.max_ram_percentage }} (${{ matrix.repeat }})
     strategy:
       fail-fast: false
       matrix:
         arch: [aarch64]
-        parallelism: [1, 3] # 1 is the original
-        max_ram_percentage: [100, 80, 65] # 100 is the original
+        config:
+          - { parallelism: 1, max_ram_percentage: 100 } # the original
+          - { parallelism: 3, max_ram_percentage: 80 }
+        repeat: [1, 2, 3]
     runs-on: 'macos-15'
     env:
-      JT_NATIVE_IMAGE_PARALLELISM: ${{ matrix.parallelism }}
-      JT_NATIVE_IMAGE_MAX_RAM_PERCENTAGE: ${{ matrix.max_ram_percentage }}
+      JT_NATIVE_IMAGE_PARALLELISM: ${{ matrix.config.parallelism }}
+      JT_NATIVE_IMAGE_MAX_RAM_PERCENTAGE: ${{ matrix.config.max_ram_percentage }}
     steps:
     - name: Clone TruffleRuby
       uses: actions/checkout@v7
@@ -46,7 +48,7 @@ jobs:
             /^Swapouts/ { swapouts = mb($NF) }
             END { printf "free=%d active=%d inactive=%d wired=%d in_compressor=%d compressor_size=%d pageins=%d pageouts=%d swapins=%d swapouts=%d", free, active, inactive, wired, stored, occupied, pageins, pageouts, swapins, swapouts }')
           swap=$(sysctl -n vm.swapusage | awk '{ print $6 }')
-          top=$(ps -axm -o rss=,pcpu=,comm= | head -1 | awk '{ n = split($3, a, "/"); printf "%dMB %s%%cpu %s", $1 / 1024, $2, a[n] }')
+          top=$(ps -ax -o rss=,pcpu=,comm= | sort -rn | head -1 | awk '{ n = split($3, a, "/"); printf "%dMB %s%%cpu %s", $1 / 1024, $2, a[n] }')
           echo "$(date -u +%H:%M:%S) $vm swap_used=$swap top=[$top]"
           sleep 30
         done
