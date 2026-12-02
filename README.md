@@ -70,14 +70,18 @@ TruffleRuby aims to:
 
 ## TruffleRuby Runtime Configurations
 
-There are two main runtime configurations of TruffleRuby, Native and JVM, which have different trade-offs.
+There are two main runtime configurations of TruffleRuby, Native and JVM, which have different trade-offs.<br/>
+We recommend the Native configuration because of significantly faster startup and warmup.
 
-| Configuration: | Native (`--native`, default) | JVM (`--jvm`) |
+| Configuration: | Native (`--native`) | JVM (`--jvm`) |
 | ------------------ | ------------: | ------------: |
-| Time to start TruffleRuby | about as fast as MRI startup | slower |
+| Time to start TruffleRuby | as fast as MRI startup | slower |
 | Time to reach peak performance | faster | slower |
-| Peak performance (also considering GC) | good | best |
+| Peak performance | great | great |
 | Java host interoperability | needs reflection configuration | just works |
+| JVM tooling | some work | all work |
+
+Depending on the workload Native or JVM might be faster, try both for benchmarking or for the ultimate peak performance.
 
 To find out which runtime configuration is being used, run `ruby --version` on the command line,
 or check the value of `RUBY_DESCRIPTION` or `TruffleRuby.native?` in Ruby code.
