@@ -7,15 +7,16 @@ permissions:
 
 jobs:
   build_darwin:
-    name: Build darwin-${{ matrix.arch }} --parallelism=${{ matrix.config.parallelism }} MaxRAMPercentage=${{ matrix.config.max_ram_percentage }} (${{ matrix.repeat }})
+    name: Build darwin-${{ matrix.arch }} --parallelism=${{ matrix.config.parallelism }} MaxRAMPercentage=${{ matrix.config.max_ram_percentage }} Spotlight=${{ matrix.spotlight }} (${{ matrix.repeat }})
     strategy:
       fail-fast: false
       matrix:
         arch: [aarch64]
         config:
           # default means not passing the option, i.e. using the Native Image default
-          - { parallelism: default, max_ram_percentage: default }
-          - { parallelism: 1, max_ram_percentage: default }
+          - { parallelism: 1, max_ram_percentage: 100 } # the original
+          - { parallelism: 3, max_ram_percentage: 80 }
+        spotlight: ['off']
         repeat: [1, 2, 3]
     runs-on: 'macos-15'
     env:
@@ -29,6 +30,12 @@ jobs:
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
     - uses: ./.github/actions/setup-jvmci-graal
+
+    - name: Disable Spotlight indexing
+      if: matrix.spotlight == 'off'
+      run: |
+        sudo mdutil -a -i off
+        mdutil -a -s
 
     - name: Sample memory usage every 30s in the background
       run: |
