@@ -30,16 +30,24 @@ please add a ChangeLog entry with this format:
 ```
 
 See the [the ChangeLog](CHANGELOG.md) for examples.
+Keep the entry concise and in a single sentence. It should be easy to read for TruffleRuby users.
 
 This is the meaning of the sections in the ChangeLog:
 * New features: a big new feature or a new method provided by TruffleRuby which does not exist in CRuby (e.g. a new interop method).
 * Compatibility: any change which helps compatibility with CRuby, whether it is a new method or behavior closer to CRuby.
-* Bug fixes: only for fixes where the bug "silently" caused incorrect behavior.
+* Bug fixes: only for fixes where the bug "silently" caused incorrect behavior, or caused an internal error or a crash.
   For example, if it raised an exception before, the wrong behavior was pretty clear, so it should be under `Compatibility` not `Bug fixes`.
   On the other hand, if e.g. `1 + 2` returned `4` that should be under `Bug fixes`.
 * Performance: something which improves performance (whether interpreter, warmup or peak).
 * Memory Footprint: something which improves memory footprint.
 * Incompatible Changes: this means incompatible changes that users may need to adapt to.
+
+To choose the section for a fix, default to `Compatibility`, even when the entry starts with "Fix":
+* If the old behavior was loud (a Ruby exception, a wrong exception class or message, a missing method or an unsupported argument),
+  it goes under `Compatibility`.
+* If the code ran without any error and silently did the wrong thing (wrong return value, wrong side effect, corrupted data),
+  it goes under `Bug fixes`.
+* Internal errors and crashes (e.g. a Java exception or a segfault) go under `Bug fixes`.
 
 Always keep an empty line around the various sections, like it is done for entries in older releases.
 The idea is only add lines, never remove lines (important since this file uses union merge).

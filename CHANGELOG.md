@@ -24,24 +24,25 @@ New features:
 
 * Updated to Ruby 4.0.10 (#4579, @eregon).
 * Updated to GraalVM 25.6.5.1 (#4600, @eregon).
-* Implement the `pty` standard library: `PTY.open`, `PTY.spawn`, `PTY.getpty` and `PTY.check` (#1589, @eregon).
-* Add `Ruby::Prism` from Ruby 4.1, the Prism built into TruffleRuby and independent of the version of the `prism` gem, and return `Ruby::Prism` nodes from `{Proc,Method,UnboundMethod,Thread::Backtrace::Location}#syntax_tree` and use it to implement `Ripper` ([Bug #22379](https://bugs.ruby-lang.org/issues/22379), @eregon).
+* Implement the `pty` standard library (#1589, @eregon).
+* Add `Ruby::Prism` from Ruby 4.1 and use it for `{Proc,Method,UnboundMethod,Thread::Backtrace::Location}#syntax_tree` and `Ripper` ([Feature #22379](https://bugs.ruby-lang.org/issues/22379), @eregon).
+* Add support for the `:call`, `:c_call`, `:return`, `:c_return`, `:end`, `:fiber_switch`, `:thread_begin` and `:thread_end` `TracePoint` events, and `TracePoint#{defined_class,return_value}` (#1672, #4504, #4508, #4419, @eregon).
 
 Bug fixes:
 
-* Fix reading the main script from a terminal reading past the end-of-file (Ctrl-D) when more input was already typed (#4553, @eregon).
+* Fix reading the main script from a terminal reading past the end-of-file (Ctrl-D) (#4553, @eregon).
 * Fix `Process.exec` ignoring the `:umask` option (#4483, @nirvdrum).
-* Fix `Socket.tcp` and `Addrinfo#connect` with a timeout returning an unconnected socket on macOS when the connection was refused (#4510, @eregon).
+* Fix `Socket.tcp` and `Addrinfo#connect` with a timeout returning an unconnected socket on macOS (#4510, @eregon).
 * Fix `String#append_as_bytes` to return `self` instead of its arguments (#4502, @taxor03).
 * Fix `rb_range_beg_len()` raising `TypeError` for beginless and endless ranges (#4487, @nirvdrum, @eregon).
-* Fix `TCPServer.new` raising `IOError` instead of e.g. `Errno::EAFNOSUPPORT` when `socket(2)` fails for every address, such as an IPv6 address when IPv6 is unavailable (#4529, @eregon).
+* Fix `TCPServer.new` raising `IOError` instead of the `Errno` error when `socket(2)` fails for every address (#4529, @eregon).
 * Fix `ARGF.set_encoding`, `IO#printf`, `IO::Buffer#{copy,set_string}`, and `String#split` (with a block) returning the wrong value (#4509, @taxor03).
 * Fix parsing of parenthesized patterns in pattern matching like `in [(Symbol | String), *]` (#4497, @eregon).
 * Fix `Integer#/` and `Integer#div` returning `0` instead of `-1` for bignum operands of different signs when the divisor is larger in magnitude (#4534, @taxor03).
 * Fix `Module#define_method` and `UnboundMethod#bind` raising `TypeError` for `Kernel#eql?`, `Kernel#object_id` and `Kernel#send` used on a module, and check the method's owner like CRuby (#4479, @eregon).
-* Fix a `dead handle` internal error when the free function of a C extension data object accesses `RDATA()`/`RTYPEDDATA()` of a dead data object not yet freed (including itself), as the `markly` gem does (#4515, @eregon).
-* Fix `Integer#%` returning the divisor instead of `0` for a bignum receiver which is a multiple of a negative divisor (#4537, @eregon).
-* Fix `Integer#pow(exponent, modulus)` returning the modulus instead of `0` when the power is a multiple of a negative modulus which fits in 32 bits (#4537, @eregon).
+* Fix a `dead handle` internal error when a C extension free function accesses a dead data object not yet freed (#4515, @eregon).
+* Fix `Integer#%` returning the divisor instead of `0` for a bignum multiple of a negative divisor (#4537, @eregon).
+* Fix `Integer#pow(exponent, modulus)` returning the modulus instead of `0` for a negative modulus (#4537, @eregon).
 * Fix `Data#with` returning objects of the wrong class for subclasses of a `Data.define` class (#4541, @taxor03).
 * Fix `Enumerator::Lazy#with_index` with a block to pass on the elements instead of the results of the block (#4543, @taxor03).
 * Fix `Socket.getifaddrs` skipping the first entry and returning a bogus `Socket::Ifaddr#ifindex` (#4545, @taxor03).
@@ -60,7 +61,7 @@ Bug fixes:
 * Fix `Enumerator::Lazy` methods improperly wrapping yielded values in an `Array` (#4420, @sampokuokkanen).
 * Fix several `IO` methods, `File.new` and `ARGF.lineno=` to convert Integer arguments with `#to_int` (#4589, @taxor03).
 * Fix `File.lstat` raising `TypeError` instead of `Errno::ENOENT` for a missing file given as a `Pathname` (#4591, @taxor03).
-* Fix `rb_hash_foreach()` to iterate the entries directly instead of calling `Hash#each` and `Hash#delete`, which might be overridden (#4586, @eregon).
+* Fix `rb_hash_foreach()` to not call `Hash#each` and `Hash#delete`, which might be overridden (#4586, @eregon).
 * Fix heap corruption when an `Array` grows after a C extension accessed its elements with `RARRAY_PTR()` (#4614, @nirvdrum).
 * Fix memory ownership bugs in `FFI::Pointer` and `FFI::MemoryPointer`, such as double frees and freeing memory they don't own (#4615, @nirvdrum).
 * Fix `rb_path2class()` and `rb_path_to_class()` to not call `const_missing`, like CRuby (#4620, @nirvdrum).
@@ -72,20 +73,16 @@ Bug fixes:
 
 Compatibility:
 
-* `Process.spawn` with the `:chdir` option now raises if the command cannot be executed, instead of returning the pid of a process which fails (#4574, @eregon).
+* `Process.spawn` with the `:chdir` option now raises if the command cannot be executed (#4574, @eregon).
 * Fix `rb_io_gets()` raising `RuntimeError`, which broke `IO#getpass` from `io/console` (#4553, @eregon).
 * Implement `rb_ary_resize()`, which is used by `IO#cursor` from `io/console` (#4553, @eregon).
-* Call the most recently enabled `TracePoint` first when several `TracePoint`s are enabled for the same event, like CRuby (#4495, @eregon).
-* Add support for the `:call` and `:c_call` `TracePoint` events and `TracePoint#defined_class` (#1672, @eregon).
-* Add support for the `:return` `TracePoint` event and `TracePoint#return_value` (#4504, @eregon).
-* Add support for the `:c_return` `TracePoint` event (#4508, @eregon).
+* Call the most recently enabled `TracePoint` first when several are enabled for the same event, like CRuby (#4495, @eregon).
 * `Kernel#set_trace_func` now also reports `end`, `return`, `c-call` and `c-return` events (#4508, @eregon).
-* Add support for the `:end`, `:fiber_switch`, `:thread_begin` and `:thread_end` `TracePoint` events (#4419, @eregon).
 * `class << expr` no longer triggers the `:class` `TracePoint` event, like CRuby (#4498, @eregon).
 * `IO#read` now coerces the `length` parameter to `Integer` (#4456, @andrykonchin).
 * Raise `RangeError` instead of `FloatDomainError` for out-of-range `Float` values in `rb_num2ulong()`, `Process.uid=`, and others (#4483, @nirvdrum).
 * `StringIO#gets`, `#readline`, `#each_line` and `#readlines` no longer split a multi-byte character when given a limit (#4468, @ListlessPanda).
-* `rb_range_values()` now returns false for `Enumerator::ArithmeticSequence` and for range-like objects without `#exclude_end?`, and accepts range-like objects with private methods, like CRuby (#4487, @nirvdrum, @eregon).
+* `rb_range_values()` now handles `Enumerator::ArithmeticSequence` and range-like objects like CRuby (#4487, @nirvdrum, @eregon).
 * `Complex#/` and `Complex#quo` now return Integer parts instead of Rationals with a denominator of 1, like CRuby (#4544, @taxor03).
 * `Complex#fdiv` now returns Float parts, like CRuby (#4547, @taxor03).
 * Implement `ENV.fetch_values` from Ruby 4.1 (#4581, @makmic, @edcarvio, @composerinteralia).
@@ -114,7 +111,7 @@ Performance:
 
 Incompatible Changes:
 
-* Remove the experimental options `--interop-host`, `--symbol-to-proc-cache`, `--unpack-cache`, `--identity-cache`, `--context-identity-cache` and `--class-cache`, which had no effect (#4572, @eregon).
+* Remove the experimental options `--interop-host`, `--symbol-to-proc-cache` and `--{unpack,identity,context-identity,class}-cache`, which had no effect (#4572, @eregon).
 
 # 40.0.0
 
