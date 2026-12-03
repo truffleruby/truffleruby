@@ -177,6 +177,11 @@ public abstract class ArrayUtils {
         System.arraycopy(src, srcPos, dest, destPos, length);
     }
 
+    /** Copies the first {@code length} elements of {@code src} to the start of {@code dest}. */
+    public static void copyPrefix(Object[] src, Object[] dest, int length) {
+        System.arraycopy(src, 0, dest, 0, length);
+    }
+
     public static Object[] copyOf(Object[] array, int newLength) {
         final Object[] copy = new Object[newLength];
         System.arraycopy(array, 0, copy, 0, Math.min(array.length, newLength));

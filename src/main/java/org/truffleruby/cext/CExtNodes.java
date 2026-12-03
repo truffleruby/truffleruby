@@ -1859,8 +1859,17 @@ public abstract class CExtNodes {
 
         @Specialization
         Object rbGCMark(long handle,
+                @Cached InlinedBranchProfile immediateProfile,
                 @Cached InlinedBranchProfile noExceptionProfile,
                 @Cached HandleToWrapperNode handleToWrapperNode) {
+            if (!ValueWrapperManager.isTaggedObject(handle)) {
+                // Immediates like small Integers, true, false and nil don't need to be kept alive. They also get a
+                // new ValueWrapper each time (except nil), so adding them would never match the previous mark list
+                // and would make addMark copy it on every run.
+                immediateProfile.enter(this);
+                return nil;
+            }
+
             ValueWrapper wrappedValue = handleToWrapperNode.execute(this, handle);
             if (wrappedValue != null) {
                 noExceptionProfile.enter(this);
