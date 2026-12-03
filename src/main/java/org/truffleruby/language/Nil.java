@@ -29,6 +29,7 @@ import static org.truffleruby.cext.ValueWrapperManager.NIL_HANDLE;
 public final class Nil extends ImmutableRubyObjectNotCopyable implements TruffleObject {
 
     public static final Nil INSTANCE = new Nil();
+    public static final ValueWrapper VALUE_WRAPPER = INSTANCE.valueWrapper;
 
     private Nil() {
         this.valueWrapper = new ValueWrapper(this, NIL_HANDLE, null);
