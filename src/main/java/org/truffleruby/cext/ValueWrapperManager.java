@@ -19,6 +19,7 @@ import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.dsl.GenerateCached;
 import com.oracle.truffle.api.dsl.GenerateInline;
 import com.oracle.truffle.api.nodes.Node;
+import org.truffleruby.core.array.ArrayUtils;
 import org.truffleruby.core.DataObjectFinalizerReference;
 import org.truffleruby.RubyContext;
 import org.truffleruby.RubyLanguage;
@@ -90,7 +91,7 @@ public final class ValueWrapperManager {
     private static HandleBlockWeakReference[] growMapIfRequired(HandleBlockWeakReference[] map, int blockIndex) {
         if (blockIndex + 1 > map.length) {
             final HandleBlockWeakReference[] copy = new HandleBlockWeakReference[blockIndex + 1];
-            System.arraycopy(map, 0, copy, 0, map.length);
+            ArrayUtils.copyPrefix(map, copy, map.length);
             map = copy;
         }
         return map;

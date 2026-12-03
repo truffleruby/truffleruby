@@ -182,43 +182,63 @@ public abstract class ArrayUtils {
         System.arraycopy(src, 0, dest, 0, length);
     }
 
+    /** Copies the first {@code length} elements of {@code src} to the start of {@code dest}. */
+    public static void copyPrefix(byte[] src, byte[] dest, int length) {
+        System.arraycopy(src, 0, dest, 0, length);
+    }
+
+    /** Copies the first {@code length} elements of {@code src} to the start of {@code dest}. */
+    public static void copyPrefix(int[] src, int[] dest, int length) {
+        System.arraycopy(src, 0, dest, 0, length);
+    }
+
+    /** Copies the first {@code length} elements of {@code src} to the start of {@code dest}. */
+    public static void copyPrefix(long[] src, long[] dest, int length) {
+        System.arraycopy(src, 0, dest, 0, length);
+    }
+
+    /** Copies the first {@code length} elements of {@code src} to the start of {@code dest}. */
+    public static void copyPrefix(double[] src, double[] dest, int length) {
+        System.arraycopy(src, 0, dest, 0, length);
+    }
+
     public static Object[] copyOf(Object[] array, int newLength) {
         final Object[] copy = new Object[newLength];
-        System.arraycopy(array, 0, copy, 0, Math.min(array.length, newLength));
+        copyPrefix(array, copy, Math.min(array.length, newLength));
         return copy;
     }
 
     public static int[] grow(int[] array, int newLength) {
         assert newLength >= array.length;
         final int[] copy = new int[newLength];
-        System.arraycopy(array, 0, copy, 0, array.length);
+        copyPrefix(array, copy, array.length);
         return copy;
     }
 
     public static long[] grow(long[] array, int newLength) {
         assert newLength >= array.length;
         final long[] copy = new long[newLength];
-        System.arraycopy(array, 0, copy, 0, array.length);
+        copyPrefix(array, copy, array.length);
         return copy;
     }
 
     public static double[] grow(double[] array, int newLength) {
         assert newLength >= array.length;
         final double[] copy = new double[newLength];
-        System.arraycopy(array, 0, copy, 0, array.length);
+        copyPrefix(array, copy, array.length);
         return copy;
     }
 
     public static Object[] grow(Object[] array, int newLength) {
         assert newLength >= array.length;
         final Object[] copy = new Object[newLength];
-        System.arraycopy(array, 0, copy, 0, array.length);
+        copyPrefix(array, copy, array.length);
         return copy;
     }
 
     public static Object[] copy(Object[] array) {
         final Object[] copy = new Object[array.length];
-        System.arraycopy(array, 0, copy, 0, array.length);
+        copyPrefix(array, copy, array.length);
         return copy;
     }
 
