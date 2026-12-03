@@ -158,13 +158,16 @@ public final class MarkingService {
         final int index = stack.current.marksIndex;
 
         if (index == marks.length) {
-            stack.current.marks = Arrays.copyOf(marks, Integer.max(marks.length * 2, 1));
+            stack.current.marks = ArrayUtils.grow(marks, Integer.max(marks.length * 2, 1));
         } else if (marks[index] != null && marks[index] != obj) {
-            // This is still the previous mark list, which is the only thing keeping its wrappers alive until
-            // set_mark_list_on_object replaces it. Overwriting the slot would let a GC collect a wrapper the mark
-            // function hasn't reached yet, so the marks go into a copy from here on.
+            // `marks` is still the previous mark list here: startMarking() reuses it as the buffer, and it is also
+            // what the Layouts.MARKED_OBJECTS_IDENTIFIER property of the data object being marked refers to until
+            // set_mark_list_on_object replaces it. That property is the only thing keeping the previously marked
+            // wrappers alive while the mark function runs. Overwriting the slot would therefore let a GC collect a
+            // wrapper the mark function hasn't reached yet, so the marks go into a copy from here on and the
+            // previous list is left untouched, still referenced by the property.
             stack.current.marks = new Object[marks.length];
-            System.arraycopy(marks, 0, stack.current.marks, 0, index);
+            ArrayUtils.copyPrefix(marks, stack.current.marks, index);
         }
 
         stack.current.marks[index] = obj;
