@@ -369,6 +369,15 @@ public abstract class EncodingNodes {
         }
     }
 
+    /** The minimum number of bytes of a character in the given encoding, e.g. 2 for UTF-16 and 4 for UTF-32 */
+    @Primitive(name = "encoding_min_character_length")
+    public abstract static class EncodingMinCharacterLengthNode extends PrimitiveArrayArgumentsNode {
+        @Specialization
+        int minCharacterLength(RubyEncoding encoding) {
+            return encoding.jcoding.minLength();
+        }
+    }
+
     @Primitive(name = "encoding_get_default_encoding")
     public abstract static class GetDefaultEncodingNode extends PrimitiveArrayArgumentsNode {
 

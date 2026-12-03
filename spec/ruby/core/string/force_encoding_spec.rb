@@ -60,6 +60,28 @@ describe "String#force_encoding" do
     str.valid_encoding?.should == false
   end
 
+  it "accepts a String with a byte length which is not a multiple of the code unit size for UTF-16 and UTF-32" do
+    [Encoding::UTF_16LE, Encoding::UTF_16BE, Encoding::UTF_32LE, Encoding::UTF_32BE].each do |encoding|
+      [1, 3, 5].each do |bytesize|
+        str = ("a" * bytesize).force_encoding(encoding)
+        str.encoding.should == encoding
+        str.bytesize.should == bytesize
+        str.bytes.should == [97] * bytesize
+        str.valid_encoding?.should == false
+        str.b.should == "a" * bytesize
+      end
+    end
+
+    str = "abc".dup.force_encoding(Encoding::UTF_16LE)
+    str.length.should == 2
+    str.chars.map(&:bytes).should == [[97, 98], [99]]
+    str[0].should == "\u6261".encode(Encoding::UTF_16LE)
+
+    str = "abcde".dup.force_encoding(Encoding::UTF_32LE)
+    str.length.should == 2
+    str.chars.map(&:bytes).should == [[97, 98, 99, 100], [101]]
+  end
+
   it "does not transcode self" do
     str = "é"
     str.dup.force_encoding('utf-16le').should_not == str.encode('utf-16le')

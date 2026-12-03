@@ -57,6 +57,12 @@ describe "String#chop" do
   it "returns a String in the same encoding as self" do
     "abc\n\n".encode("US-ASCII").chop.encoding.should == Encoding::US_ASCII
   end
+
+  it "removes an incomplete last character of a UTF-16 or UTF-32 String" do
+    "a\x00b".dup.force_encoding("UTF-16LE").chop.should == "a".encode("UTF-16LE")
+    "a\x00\x00\x00b\x00".dup.force_encoding("UTF-32LE").chop.should == "a".encode("UTF-32LE")
+    "a".dup.force_encoding("UTF-16LE").chop.should == "".encode("UTF-16LE")
+  end
 end
 
 describe "String#chop!" do

@@ -99,3 +99,17 @@ describe "StringScanner#scan with fixed_anchor: true" do
     @s.scan(/\A\w/).should == nil
   end
 end
+
+describe "StringScanner#scan with a UTF-16 String" do
+  it "can match at a position which is not a character boundary of the String" do
+    s = StringScanner.new("a\x00b\x00".dup.force_encoding(Encoding::UTF_16LE))
+    s.pos = 1
+
+    s.scan(Regexp.new("\u6200".encode(Encoding::UTF_16LE))).should == "\u6200".encode(Encoding::UTF_16LE)
+    s.pos.should == 3
+    s.matched.bytes.should == [0, 98]
+    s.pre_match.bytes.should == [97]
+    s.post_match.bytes.should == [0]
+    s.rest.bytes.should == [0]
+  end
+end

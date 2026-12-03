@@ -5,9 +5,11 @@ New features:
 
 Bug fixes:
 
+* Fix `misaligned byte index` internal errors for `String#byteslice`, `MatchData#[]`, `StringIO#gets` and `StringScanner#scan` on UTF-16 and UTF-32 strings (#4474, @eregon).
 
 Compatibility:
 
+* Support UTF-16 and UTF-32 strings with a byte length which is not a multiple of the code unit size, like CRuby (#4474, @eregon).
 
 Performance:
 

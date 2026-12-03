@@ -492,6 +492,7 @@ class String
     enc = encoding
     ascii = enc.ascii_compatible?
     unicode = Primitive.encoding_is_unicode? enc
+    min_char_length = Primitive.encoding_min_character_length(enc)
 
     result = '"'.dup.force_encoding(result_encoding)
 
@@ -503,8 +504,12 @@ class String
       if char
         index += Truffle::StringOperations.inspect_char(self, enc, result_encoding, ascii, unicode, index, char, result)
       else
-        result << "\\x#{getbyte(index).to_s(16).upcase}"
-        index += 1
+        # Like MRI, skip as many bytes as the minimum character length for an invalid character
+        stop = Primitive.min(index + min_char_length, total)
+        while index < stop
+          result << "\\x#{getbyte(index).to_s(16).upcase.rjust(2, '0')}"
+          index += 1
+        end
       end
     end
 
@@ -643,11 +648,11 @@ class String
     return unless bytes
 
     chr = Primitive.string_chr_at(self, bytes)
-    if chr.ord == 10
+    if !Primitive.nil?(chr) && chr.ord == 10
       if i = Primitive.string_previous_byte_index(self, bytes)
         chr = Primitive.string_chr_at(self, i)
 
-        bytes = i if chr.ord == 13
+        bytes = i if !Primitive.nil?(chr) && chr.ord == 13
       end
     end
 
@@ -671,6 +676,7 @@ class String
       return unless bytes = Primitive.string_previous_byte_index(self, bytesize)
 
       chr = Primitive.string_chr_at(self, bytes)
+      return if Primitive.nil?(chr) # broken character
 
       case chr.ord
       when 13
@@ -1094,7 +1100,7 @@ class String
       return nil
     end
 
-    if start < bytesize && !Primitive.string_character_head?(self, start)
+    unless Primitive.string_character_head?(self, start)
       raise IndexError, "offset #{start} does not land on character boundary"
     end
 
@@ -1121,7 +1127,7 @@ class String
 
     finish = Primitive.min(finish, bytesize)
 
-    if finish < bytesize && !Primitive.string_character_head?(self, finish)
+    unless Primitive.string_character_head?(self, finish)
       raise IndexError, "offset #{finish} does not land on character boundary"
     end
 

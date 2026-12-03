@@ -47,6 +47,10 @@ describe "String#valid_encoding?" do
     "\x00\xD8".dup.force_encoding('UTF-16LE').valid_encoding?.should == false
     "\x04\x03\x02\x01".dup.force_encoding('UTF-32BE').valid_encoding?.should == false
     "\x01\x02\x03\x04".dup.force_encoding('UTF-32LE').valid_encoding?.should == false
+    "a\x00b".dup.force_encoding('UTF-16LE').valid_encoding?.should == false
+    "\x00a\x00".dup.force_encoding('UTF-16BE').valid_encoding?.should == false
+    "a\x00\x00\x00b".dup.force_encoding('UTF-32LE').valid_encoding?.should == false
+    "\x00\x00\x00a\x00\x00".dup.force_encoding('UTF-32BE').valid_encoding?.should == false
     str.force_encoding('Windows-1251').valid_encoding?.should == true
     str.force_encoding('IBM437').valid_encoding?.should == true
     str.force_encoding('IBM737').valid_encoding?.should == true

@@ -756,6 +756,17 @@ class StringIO
 
     limit = nil if limit && limit < 0
 
+    if sep
+      enc = external_encoding
+      if sep.encoding != enc && (!sep.ascii_only? || (!sep.empty? && !enc.ascii_compatible?))
+        if Primitive.equal?(sep, $/)
+          sep = "\n".encode(enc)
+        else
+          raise ArgumentError, "encoding mismatch: #{enc} IO with #{sep.encoding} RS"
+        end
+      end
+    end
+
     [sep, limit]
   end
 

@@ -2046,20 +2046,14 @@ public abstract class StringPrimitiveNodes {
                 "isFixedWidthEncoding(strings.getEncoding(this, string))" })
         int fixedWidthEncoding(Object string, int index,
                 @Cached @Shared RubyStringLibrary strings,
-                @Cached @Shared SingleByteOptimizableNode singleByteOptimizableNode,
-                @Cached @Shared InlinedConditionProfile firstCharacterProfile) {
+                @Cached @Shared SingleByteOptimizableNode singleByteOptimizableNode) {
             final Encoding encoding = strings.getEncoding(this, string).jcoding;
 
-            // TODO (nirvdrum 11-Apr-16) Determine whether we need to be bug-for-bug compatible with Rubinius.
-            // Implement a bug in Rubinius. We already special-case the index == 0 by returning nil. For all indices
-            // corresponding to a given character, we treat them uniformly. However, for the first character, we only
-            // return nil if the index is 0. If any other index into the first character is encountered, we return 0.
-            // It seems unlikely this will ever be encountered in practice, but it's here for completeness.
-            if (firstCharacterProfile.profile(this, index < encoding.maxLength())) {
-                return 0;
-            }
-
-            return (index / encoding.maxLength() - 1) * encoding.maxLength();
+            // Same as org.jcodings.Encoding#prevCharHead: the start of the character containing the byte before
+            // index. Note the index is not necessarily a multiple of the character width, e.g. for a UTF-32 String
+            // with an incomplete last character.
+            final int width = encoding.maxLength();
+            return (index - 1) / width * width;
         }
 
         @Specialization(guards = {
@@ -2526,9 +2520,18 @@ public abstract class StringPrimitiveNodes {
         @Specialization
         boolean isCharacterHead(Object string, int byteOffset,
                 @Cached RubyStringLibrary libString,
+                @Cached InlinedConditionProfile atEndProfile,
+                @Cached InlinedConditionProfile asciiCompatibleProfile,
                 @Cached IsCharacterHeadNode isCharacterHeadNode) {
             var tstring = libString.getTString(this, string);
             var encoding = libString.getEncoding(this, string);
+            if (atEndProfile.profile(this, byteOffset == tstring.byteLength(encoding.tencoding))) {
+                // There is no byte to look at, and only for UTF-16 and UTF-32 the end of the string might not be a
+                // character boundary, when the byte length is not a multiple of the code unit size.
+                if (asciiCompatibleProfile.profile(this, encoding.isAsciiCompatible)) {
+                    return true;
+                }
+            }
             return isCharacterHeadNode.execute(encoding, tstring, byteOffset);
         }
     }

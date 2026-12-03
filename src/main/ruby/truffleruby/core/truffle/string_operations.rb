@@ -270,13 +270,13 @@ module Truffle
         end
       end
 
-      if start < bytesize && !Primitive.string_character_head?(str, start)
+      unless Primitive.string_character_head?(str, start)
         raise IndexError, "offset #{start} does not land on character boundary"
       end
 
       finish = start + len
 
-      if finish < bytesize && !Primitive.string_character_head?(str, finish)
+      if finish <= bytesize && !Primitive.string_character_head?(str, finish)
         raise IndexError, "offset #{finish} does not land on character boundary"
       end
     end

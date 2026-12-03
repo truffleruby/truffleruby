@@ -58,8 +58,7 @@ public final class RubyEncoding extends ImmutableRubyObjectNotCopyable
         assert name.getEncodingUncached() == Encodings.US_ASCII;
         this.jcoding = Objects.requireNonNull(jcoding);
 
-        var tencoding = TruffleString.Encoding.fromJCodingName(jcoding.toString());
-        this.tencoding = Objects.requireNonNull(tencoding);
+        this.tencoding = Objects.requireNonNull(getTEncoding(jcoding));
         this.name = Objects.requireNonNull(name);
         this.nameByteArray = name.tstring.copyToByteArrayUncached(TruffleString.Encoding.US_ASCII);
         this.index = index;
@@ -71,6 +70,21 @@ public final class RubyEncoding extends ImmutableRubyObjectNotCopyable
         this.isUnicode = jcoding.isUnicode();
 
         assert isDummy ? !isAsciiCompatible : true;
+    }
+
+    /** Ruby strings are byte sequences in all encodings: a UTF-16 or UTF-32 String can have a byte length which is not
+     * a multiple of the code unit size, and can be accessed at any byte index (e.g. String#byteslice, String#setbyte).
+     * So we use the unaligned variants of these TruffleString encodings, since the regular
+     * {@link TruffleString.Encoding#UTF_16LE}, etc. only support whole code units. */
+    private static TruffleString.Encoding getTEncoding(Encoding jcoding) {
+        var tencoding = TruffleString.Encoding.fromJCodingName(jcoding.toString());
+        return switch (tencoding) {
+            case UTF_16LE -> TruffleString.Encoding.UTF_16LE_UNALIGNED;
+            case UTF_16BE -> TruffleString.Encoding.UTF_16BE_UNALIGNED;
+            case UTF_32LE -> TruffleString.Encoding.UTF_32LE_UNALIGNED;
+            case UTF_32BE -> TruffleString.Encoding.UTF_32BE_UNALIGNED;
+            default -> tencoding;
+        };
     }
 
     // Special constructor to define US-ASCII encoding which is used for RubyEncoding names

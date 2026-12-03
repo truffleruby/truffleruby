@@ -133,4 +133,18 @@ describe "String#setbyte" do
 
     counts.should == { " ab" => 2, "abc" => 1 }
   end
+
+  it "can set a byte at any index of a UTF-16 or UTF-32 String" do
+    str = "ab".encode(Encoding::UTF_16LE)
+    str.setbyte(1, 0xD8)
+    str.bytes.should == [97, 0xD8, 98, 0]
+    str.valid_encoding?.should == false
+    str.setbyte(1, 1)
+    str.should == "\u0161b".encode(Encoding::UTF_16LE)
+    str.valid_encoding?.should == true
+
+    str = "a".encode(Encoding::UTF_32BE)
+    str.setbyte(2, 0x20)
+    str.should == "\u2061".encode(Encoding::UTF_32BE)
+  end
 end

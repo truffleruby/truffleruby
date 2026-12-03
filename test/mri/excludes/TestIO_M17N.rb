@@ -12,7 +12,7 @@ exclude :test_each_codepoint_encoding_with_ungetc, "ArgumentError expected but n
 exclude :test_each_codepoint_need_more, "| <internal:core> core/kernel.rb:133:in 'Kernel#Integer': can't convert nil into Integer (TypeError)"
 exclude :test_getc_invalid, "Encoding::InvalidByteSequenceError expected but nothing was raised."
 exclude :test_getc_invalid2, "Encoding::InvalidByteSequenceError expected but nothing was raised."
-exclude :test_getc_invalid3, "ArgumentError: UTF-16 string byte length (1) is not a multiple of 2"
+exclude :test_getc_invalid3, "Encoding::InvalidByteSequenceError expected but nothing was raised."
 exclude :test_getc_newlineconv_invalid, "NoMethodError: undefined method 'valid_encoding?' for nil"
 exclude :test_getc_stateful_conversion, "<\"\\x{A3B0}\"> expected but was <\"\">."
 exclude :test_gets_invalid, "<\"\\x{A4A6}\\x{A4A8}\"> expected but was <nil>."

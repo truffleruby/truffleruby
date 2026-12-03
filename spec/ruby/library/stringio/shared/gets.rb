@@ -133,6 +133,14 @@ describe :stringio_gets_limit, shared: true do
       io.send(@method, 3).should == "いa".encode("Shift_JIS")
     end
 
+    it "does not split a UTF-16 character when the limit is in the middle of one" do
+      io = StringIO.new("abc".encode("UTF-16LE"))
+
+      io.send(@method, 3).should == "ab".encode("UTF-16LE")
+      io.pos.should == 4
+      io.send(@method, 3).should == "c".encode("UTF-16LE")
+    end
+
     it "does not extend over bytes that are not a character" do
       io = StringIO.new("\xFF\xFEabc".b.force_encoding("UTF-8"))
 

@@ -1,1 +1,0 @@
-fails:String#append_bytes allows creating broken strings in UTF_32

@@ -403,6 +403,14 @@ describe "String#inspect" do
       0.chr('utf-8').inspect.should == '"\\u0000"'
     end
 
+    it "uses \\x notation for the bytes of incomplete and invalid UTF-16 and UTF-32 characters" do
+      "a\x00b".dup.force_encoding("UTF-16LE").inspect.should == '"a\\x62"'
+      "\x00a\x01".dup.force_encoding("UTF-16BE").inspect.should == '"a\\x01"'
+      "\x00\xD8a\x00".dup.force_encoding("UTF-16LE").inspect.should == '"\\x00\\xD8a"'
+      "a\x00\x00\x00\x01\x02".dup.force_encoding("UTF-32LE").inspect.should == '"a\\x01\\x02"'
+      "\x00\x00\x00\x62\x00".dup.force_encoding("UTF-32LE").inspect.should == '"\\x00\\x00\\x00\\x62\\x00"'
+    end
+
     it "returns a string with extended characters for Unicode strings" do
       [ [0240.chr('utf-8'), '" "'],
         [0241.chr('utf-8'), '"¡"'],
