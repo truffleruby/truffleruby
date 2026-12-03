@@ -136,7 +136,9 @@ static VALUE tree_freed_children(VALUE self) {
 
 /* VALUEs referenced only from this struct. Each insertion changes the order the mark function marks
  * them in, like it does for a sorted container (e.g., the rbtree gem). */
-#define VALUE_STORE_CAPACITY 8
+#define VALUE_STORE_CAPACITY 128
+
+static bool value_store_gc_in_mark = true;
 
 typedef struct value_store {
   VALUE values[VALUE_STORE_CAPACITY];
@@ -151,10 +153,16 @@ static void value_store_mark(void *data) {
 
     /* TruffleRuby runs mark functions when a C call exits, so a GC can happen in the middle of one.
      * This is where it would collect a value that isn't kept alive until the function marks it. */
-    if (i == 0) {
+    if (i == 0 && value_store_gc_in_mark) {
       rb_gc();
     }
   }
+
+  /* Immediates are ignored */
+  rb_gc_mark(LONG2FIX(store->length));
+  rb_gc_mark(Qnil);
+  rb_gc_mark(Qtrue);
+  rb_gc_mark(Qfalse);
 }
 
 static const rb_data_type_t value_store_type = {
@@ -183,6 +191,11 @@ static VALUE value_store_unshift(VALUE self, VALUE string) {
   return self;
 }
 
+static VALUE value_store_set_gc_in_mark(VALUE self, VALUE gc_in_mark) {
+  value_store_gc_in_mark = RTEST(gc_in_mark);
+  return gc_in_mark;
+}
+
 static VALUE value_store_values(VALUE self) {
   value_store *store = RTYPEDDATA_DATA(self);
 
@@ -203,6 +216,7 @@ void Init_truffleruby_data_spec(void) {
   VALUE value_store_class = rb_define_class_under(cls, "ValueStore", rb_cObject);
   rb_define_alloc_func(value_store_class, value_store_alloc);
   rb_define_method(value_store_class, "unshift", value_store_unshift, 1);
+  rb_define_singleton_method(value_store_class, "gc_in_mark=", value_store_set_gc_in_mark, 1);
   rb_define_method(value_store_class, "values", value_store_values, 0);
 }
 

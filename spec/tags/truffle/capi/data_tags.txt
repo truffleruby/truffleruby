@@ -1,2 +1,3 @@
 slow:TruffleRuby data objects let the free function of a data object access RTYPEDDATA of dead data objects not yet freed
 slow:TruffleRuby data objects keep marked objects alive when the mark function marks them in a different order
+slow:TruffleRuby data objects keep many marked objects alive

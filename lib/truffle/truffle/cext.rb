@@ -1812,7 +1812,8 @@ module Truffle::CExt
     if marker_function == 0
       nil
     else
-      -> { Primitive.cext_invoke_v_l(marker_function, struct) }
+      # Returns the number of marks
+      -> object { Primitive.cext_invoke_l_ll(marker_function, struct, Primitive.cext_wrap(object)) }
     end
   end
 
@@ -1879,9 +1880,9 @@ module Truffle::CExt
 
     marker = Primitive.object_hidden_var_get obj, DATA_MARKER
     unless Primitive.nil?(marker)
-      create_mark_list(obj)
-      marker.call
-      set_mark_list_on_object(obj)
+      # The mark function collects the marks in a native buffer and sets them on obj with a single
+      # rb_tr_set_marks upcall, which it skips if there is no mark.
+      rb_tr_set_marks(obj, 0, 0) if marker.call(obj) == 0
     end
   end
 

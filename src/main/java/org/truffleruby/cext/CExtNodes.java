@@ -42,6 +42,7 @@ import org.truffleruby.annotations.Visibility;
 import org.truffleruby.builtins.CoreMethodArrayArgumentsNode;
 import org.truffleruby.builtins.PrimitiveArrayArgumentsNode;
 import org.truffleruby.core.DataObjectFinalizerReference;
+import org.truffleruby.core.MarkingService;
 import org.truffleruby.core.MarkingService.ExtensionCallStack;
 import org.truffleruby.core.MarkingServiceNodes;
 import org.truffleruby.core.MarkingServiceNodes.RunMarkOnExitNode;
@@ -1841,49 +1842,6 @@ public abstract class CExtNodes {
     }
 
 
-    @CoreMethod(names = "create_mark_list", onSingleton = true, required = 1)
-    public abstract static class NewMarkerList extends CoreMethodArrayArgumentsNode {
-
-        @Specialization
-        Object createNewMarkList(RubyDynamicObject object,
-                @Cached DynamicObject.GetNode getNode) {
-            getContext().getMarkingService().startMarking(
-                    getLanguage().getCurrentFiber().extensionCallStack,
-                    (Object[]) getNode.execute(object, Layouts.MARKED_OBJECTS_IDENTIFIER, null));
-            return nil;
-        }
-    }
-
-    @CoreMethod(names = "rb_gc_mark", onSingleton = true, required = 1)
-    public abstract static class AddToMarkList extends CoreMethodArrayArgumentsNode {
-
-        @Specialization
-        Object rbGCMark(long handle,
-                @Cached InlinedBranchProfile immediateProfile,
-                @Cached InlinedBranchProfile noExceptionProfile,
-                @Cached HandleToWrapperNode handleToWrapperNode) {
-            if (!ValueWrapperManager.isTaggedObject(handle)) {
-                // Immediates like small Integers, true, false and nil don't need to be kept alive. They also get a
-                // new ValueWrapper each time (except nil), so adding them would never match the previous mark list
-                // and would make addMark copy it on every run.
-                immediateProfile.enter(this);
-                return nil;
-            }
-
-            ValueWrapper wrappedValue = handleToWrapperNode.execute(this, handle);
-            if (wrappedValue != null) {
-                noExceptionProfile.enter(this);
-                getContext().getMarkingService()
-                        .addMark(getLanguage().getCurrentFiber().extensionCallStack, wrappedValue);
-            }
-            // We do nothing here if the handle cannot be resolved. If we are marking an object
-            // which is only reachable via weak refs then the handles of objects it is itself
-            // marking may have already been removed from the handle map.
-            return nil;
-        }
-
-    }
-
     @CoreMethod(names = "rb_tr_gc_guard", onSingleton = true, required = 1)
     public abstract static class GCGuardNode extends CoreMethodArrayArgumentsNode {
 
@@ -1902,18 +1860,23 @@ public abstract class CExtNodes {
 
     }
 
-    @CoreMethod(names = "set_mark_list_on_object", onSingleton = true, required = 1)
-    public abstract static class SetMarkList extends CoreMethodArrayArgumentsNode {
+    /** Sets the objects marked by the C mark function of a data object, which keeps them alive as long as the data
+     * object. They are given as {@code count} VALUEs at {@code address}, see rb_tr_run_marker() in gc.c. */
+    @CoreMethod(names = "rb_tr_set_marks", onSingleton = true, required = 3)
+    public abstract static class SetMarksNode extends CoreMethodArrayArgumentsNode {
 
         @Specialization
-        Object setMarkList(RubyDynamicObject structOwner,
-                @Cached WriteObjectFieldNode writeMarkedNode) {
-            writeMarkedNode.execute(
-                    this,
-                    structOwner,
-                    Layouts.MARKED_OBJECTS_IDENTIFIER,
-                    getContext().getMarkingService()
-                            .finishMarking(getLanguage().getCurrentFiber().extensionCallStack));
+        Object setMarks(RubyDynamicObject object, long address, long count,
+                @Cached DynamicObject.GetNode getNode,
+                @Cached InlinedConditionProfile sameMarksProfile,
+                @Cached WriteObjectFieldNode writeMarksNode) {
+            final ValueWrapper[] oldMarks = (ValueWrapper[]) getNode.execute(object,
+                    Layouts.MARKED_OBJECTS_IDENTIFIER, null);
+            final ValueWrapper[] newMarks = MarkingService.updateMarks(oldMarks, address, Math.toIntExact(count),
+                    getContext().getValueWrapperManager(), getLanguage());
+            if (!sameMarksProfile.profile(this, newMarks == oldMarks)) {
+                writeMarksNode.execute(this, object, Layouts.MARKED_OBJECTS_IDENTIFIER, newMarks);
+            }
             return nil;
         }
     }

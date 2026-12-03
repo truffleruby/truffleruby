@@ -30,21 +30,28 @@ struct RTypedData* rb_tr_rtypeddata_create(const rb_data_type_t *data_type, void
 }
 
 void rb_tr_setjmp_wrapper_pointer1_to_void(void (*func)(VALUE arg), VALUE arg);
+size_t rb_tr_run_marker(RUBY_DATA_FUNC dmark, void *data, VALUE object);
 size_t rb_tr_setjmp_wrapper_pointer1_to_size_t(size_t (*func)(const void *arg), const void *arg);
 
-void rb_tr_rdata_run_marker(struct RData* rdata) {
+// The run_marker functions return the number of marks, see rb_tr_run_marker()
+
+size_t rb_tr_rdata_run_marker(struct RData* rdata, VALUE object) {
   void* data = rdata->data;
   RUBY_DATA_FUNC dmark = rdata->dmark;
   if (data != NULL && dmark != NULL) {
-    rb_tr_setjmp_wrapper_pointer1_to_void(dmark, data);
+    return rb_tr_run_marker(dmark, data, object);
+  } else {
+    return 0;
   }
 }
 
-void rb_tr_rtypeddata_run_marker(struct RTypedData* rtypeddata) {
+size_t rb_tr_rtypeddata_run_marker(struct RTypedData* rtypeddata, VALUE object) {
   void* data = rtypeddata->data;
   RUBY_DATA_FUNC dmark = RB_TR_RTYPEDDATA_STRUCT_TYPE(rtypeddata)->function.dmark;
   if (data != NULL && dmark != NULL) {
-    rb_tr_setjmp_wrapper_pointer1_to_void(dmark, data);
+    return rb_tr_run_marker(dmark, data, object);
+  } else {
+    return 0;
   }
 }
 

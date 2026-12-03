@@ -2379,14 +2379,6 @@ static inline VALUE rb_tr_up_rb_gc_latest_gc_info(VALUE v0) {
   return result;
 }
 
-extern void (*rb_tr_up_impl_rb_gc_mark)(long v0);
-static inline void rb_tr_up_rb_gc_mark(long v0) {
-  rb_tr_up_impl_rb_gc_mark(v0);
-  if (UNLIKELY(rb_tr_pending_exception)) {
-    rb_tr_longjmp_from_java_exception();
-  }
-}
-
 extern void (*rb_tr_up_impl_rb_gc_register_address)(const void *v0);
 static inline void rb_tr_up_rb_gc_register_address(const void *v0) {
   rb_tr_up_impl_rb_gc_register_address(v0);
@@ -4059,6 +4051,14 @@ static inline void rb_tr_up_rb_tr_set_default_alloc_func(VALUE v0, const void *v
 extern void (*rb_tr_up_impl_rb_tr_set_flags)(VALUE v0, long v1);
 static inline void rb_tr_up_rb_tr_set_flags(VALUE v0, long v1) {
   rb_tr_up_impl_rb_tr_set_flags(v0, v1);
+  if (UNLIKELY(rb_tr_pending_exception)) {
+    rb_tr_longjmp_from_java_exception();
+  }
+}
+
+extern void (*rb_tr_up_impl_rb_tr_set_marks)(VALUE v0, const void *v1, long v2);
+static inline void rb_tr_up_rb_tr_set_marks(VALUE v0, const void *v1, long v2) {
+  rb_tr_up_impl_rb_tr_set_marks(v0, v1, v2);
   if (UNLIKELY(rb_tr_pending_exception)) {
     rb_tr_longjmp_from_java_exception();
   }

@@ -3193,17 +3193,6 @@ public abstract class CExtUpcallTargets {
         }
     }
 
-    private static final int INDEX_rb_gc_mark = nextUpcallIndex++;
-
-    @CExtUpcall
-    public static void upcall_rb_gc_mark(long v0) {
-        try {
-            runtime.upcall(INDEX_rb_gc_mark, v0);
-        } catch (Throwable t) {
-            reportException(runtime, t);
-        }
-    }
-
     private static final int INDEX_rb_gc_register_address = nextUpcallIndex++;
 
     @CExtUpcall
@@ -5449,6 +5438,17 @@ public abstract class CExtUpcallTargets {
         }
     }
 
+    private static final int INDEX_rb_tr_set_marks = nextUpcallIndex++;
+
+    @CExtUpcall
+    public static void upcall_rb_tr_set_marks(long v0, long v1, long v2) {
+        try {
+            runtime.upcall(INDEX_rb_tr_set_marks, v0, v1, v2);
+        } catch (Throwable t) {
+            reportException(runtime, t);
+        }
+    }
+
     private static final int INDEX_rb_tr_sprintf = nextUpcallIndex++;
 
     @CExtUpcall
@@ -6020,7 +6020,6 @@ public abstract class CExtUpcallTargets {
             "upcall_rb_gc_disable", "L()", "cext", "rb_gc_disable", "V", "",
             "upcall_rb_gc_enable", "L()", "cext", "rb_gc_enable", "V", "",
             "upcall_rb_gc_latest_gc_info", "L(L)", "cext", "rb_gc_latest_gc_info", "V", "V",
-            "upcall_rb_gc_mark", "V(L)", "cext", "rb_gc_mark", "O", "L",
             "upcall_rb_gc_register_address", "V(L)", "cext", "rb_gc_register_address", "O", "L",
             "upcall_rb_gc_register_mark_object", "V(L)", "cext", "rb_gc_register_mark_object", "O", "L",
             "upcall_rb_gc_unregister_address", "V(L)", "cext", "rb_gc_unregister_address", "O", "L",
@@ -6210,6 +6209,7 @@ public abstract class CExtUpcallTargets {
             "upcall_rb_tr_ractor_local_storage_value_lookup", "L(L)", "cext", "rb_tr_ractor_local_storage_value_lookup", "V", "V",
             "upcall_rb_tr_set_default_alloc_func", "V(LL)", "cext", "rb_tr_set_default_alloc_func", "O", "VL",
             "upcall_rb_tr_set_flags", "V(LL)", "cext", "rb_tr_set_flags", "O", "VL",
+            "upcall_rb_tr_set_marks", "V(LLL)", "cext", "rb_tr_set_marks", "O", "VLL",
             "upcall_rb_tr_sprintf", "L(LLL)", "cext", "rb_tr_sprintf", "V", "VLV",
             "upcall_rb_tr_sprintf_types", "L(L)", "cext", "rb_tr_sprintf_types", "V", "V",
             "upcall_rb_tr_static_native_string", "L(LLL)", "cext", "rb_tr_static_native_string", "V", "LLV",
