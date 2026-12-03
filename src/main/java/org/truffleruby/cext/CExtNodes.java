@@ -1676,7 +1676,7 @@ public abstract class CExtNodes {
 
             final byte[] result = new byte[resultLength];
             if (resultLength > 0) {
-                System.arraycopy(to, 0, result, 0, resultLength);
+                ArrayUtils.copyPrefix(to, result, resultLength);
             }
 
             return createString(node, fromByteArrayNode, result, Encodings.US_ASCII);
@@ -1692,7 +1692,7 @@ public abstract class CExtNodes {
             final int resultLength = enc.jcoding.codeToMbc(code, buf, 0);
             final byte[] result = new byte[resultLength];
             if (resultLength > 0) {
-                System.arraycopy(buf, 0, result, 0, resultLength);
+                ArrayUtils.copyPrefix(buf, result, resultLength);
             }
             return createString(fromByteArrayNode, result, Encodings.US_ASCII);
         }

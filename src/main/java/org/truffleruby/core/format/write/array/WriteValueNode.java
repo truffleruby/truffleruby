@@ -50,7 +50,7 @@ public abstract class WriteValueNode extends FormatNode {
         CompilerDirectives.transferToInterpreterAndInvalidate();
 
         final Object[] newOutput = new Object[ArrayUtils.capacity(getLanguage(), output.length, neededLength)];
-        System.arraycopy(output, 0, newOutput, 0, outputPosition);
+        ArrayUtils.copyPrefix(output, newOutput, outputPosition);
         setOutput(frame, newOutput);
 
         return newOutput;

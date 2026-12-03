@@ -1704,7 +1704,7 @@ public class YARPTranslator extends YARPBaseTranslator {
 
             if (target.arguments != null) {
                 statements = new Nodes.Node[target.arguments.arguments.length + 1];
-                System.arraycopy(target.arguments.arguments, 0, statements, 0, target.arguments.arguments.length);
+                ArrayUtils.copyPrefix(target.arguments.arguments, statements, target.arguments.arguments.length);
             } else {
                 statements = new Nodes.Node[1];
             }
@@ -2081,7 +2081,7 @@ public class YARPTranslator extends YARPBaseTranslator {
         final Nodes.Node executeOperator = callNode(node, read, node.binary_operator, node.value);
 
         final Nodes.Node[] readArgumentsAndResult = new Nodes.Node[argumentsCount + 1];
-        System.arraycopy(readArguments, 0, readArgumentsAndResult, 0, argumentsCount);
+        ArrayUtils.copyPrefix(readArguments, readArgumentsAndResult, argumentsCount);
         readArgumentsAndResult[argumentsCount] = executeOperator;
 
         short writeFlags = (short) (node.flags | Nodes.CallNodeFlags.ATTRIBUTE_WRITE);
@@ -2198,7 +2198,7 @@ public class YARPTranslator extends YARPBaseTranslator {
         final RubyNode readNode = read.accept(this);
 
         final Nodes.Node[] readArgumentsAndValue = new Nodes.Node[arguments.length + 1];
-        System.arraycopy(readArguments, 0, readArgumentsAndValue, 0, arguments.length);
+        ArrayUtils.copyPrefix(readArguments, readArgumentsAndValue, arguments.length);
         readArgumentsAndValue[arguments.length] = value;
 
         short writeFlags = (short) (flags | Nodes.CallNodeFlags.ATTRIBUTE_WRITE);
