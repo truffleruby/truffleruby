@@ -12,9 +12,11 @@ package org.truffleruby.core;
 
 import java.util.Arrays;
 
+import org.truffleruby.RubyLanguage;
 import org.truffleruby.cext.CapturedException;
 import org.truffleruby.cext.ValueWrapper;
-import org.truffleruby.core.array.ArrayUtils;
+import org.truffleruby.cext.ValueWrapperManager;
+import org.truffleruby.extra.ffi.Pointer;
 
 import com.oracle.truffle.api.CompilerDirectives.TruffleBoundary;
 import com.oracle.truffle.api.nodes.Node;
@@ -57,8 +59,6 @@ public final class MarkingService {
          * {@link ExtensionCallStack#markOnExitObject}, only markOnExitObjectsCount elements are set. */
         ValueWrapper[] markOnExitObjects = EMPTY_WRAPPERS;
         int markOnExitObjectsCount = 0;
-        private Object[] marks = null;
-        private int marksIndex = 0;
 
         private ExtensionCallStackEntry(
                 ExtensionCallStackEntry previous,
@@ -143,47 +143,50 @@ public final class MarkingService {
         }
     }
 
-    public void startMarking(ExtensionCallStack stack, Object[] oldMarks) {
+    /** Returns the wrappers for the {@code count} VALUEs at {@code address}, which are the objects marked by a run of
+     * the C mark function of a data object. Returns {@code oldMarks}, the wrappers of the previous run, if they are the
+     * same, which is the common case and then needs no allocation and no handle lookup. {@code oldMarks} is never
+     * modified: until the caller replaces it on the data object it is what keeps its wrappers alive, including while
+     * the mark function runs. */
+    @TruffleBoundary
+    public static ValueWrapper[] updateMarks(ValueWrapper[] oldMarks, long address, int count,
+            ValueWrapperManager valueWrapperManager, RubyLanguage language) {
         if (oldMarks == null) {
-            stack.current.marks = ArrayUtils.EMPTY_ARRAY;
-        } else {
-            stack.current.marks = oldMarks;
-        }
-        stack.current.marksIndex = 0;
-    }
-
-    @TruffleBoundary
-    public void addMark(ExtensionCallStack stack, Object obj) {
-        final Object[] marks = stack.current.marks;
-        final int index = stack.current.marksIndex;
-
-        if (index == marks.length) {
-            stack.current.marks = ArrayUtils.grow(marks, Integer.max(marks.length * 2, 1));
-        } else if (marks[index] != null && marks[index] != obj) {
-            // `marks` is still the previous mark list here: startMarking() reuses it as the buffer, and it is also
-            // what the Layouts.MARKED_OBJECTS_IDENTIFIER property of the data object being marked refers to until
-            // set_mark_list_on_object replaces it. That property is the only thing keeping the previously marked
-            // wrappers alive while the mark function runs. Overwriting the slot would therefore let a GC collect a
-            // wrapper the mark function hasn't reached yet, so the marks go into a copy from here on and the
-            // previous list is left untouched, still referenced by the property.
-            stack.current.marks = new Object[marks.length];
-            ArrayUtils.copyPrefix(marks, stack.current.marks, index);
+            if (count == 0) {
+                return null;
+            }
+        } else if (sameMarks(oldMarks, address, count)) {
+            return oldMarks;
         }
 
-        stack.current.marks[index] = obj;
-        stack.current.marksIndex = index + 1;
-    }
-
-    @TruffleBoundary
-    public Object[] finishMarking(ExtensionCallStack stack) {
-        if (stack.current.marksIndex != stack.current.marks.length) {
-            for (int i = stack.current.marksIndex; i < stack.current.marks.length; i++) {
-                stack.current.marks[i] = null;
+        final ValueWrapper[] marks = new ValueWrapper[count];
+        int n = 0;
+        for (int i = 0; i < count; i++) {
+            final long handle = Pointer.rawReadLong(address + (long) i * Long.BYTES);
+            // rb_gc_mark() already ignores immediates
+            if (ValueWrapperManager.isTaggedObject(handle)) {
+                // The handle of an object which was collected is ignored: when marking an object which is only
+                // reachable via weak references the objects it marks may already be gone.
+                final ValueWrapper wrapper = valueWrapperManager.getWrapperFromHandleMap(handle, true, language);
+                if (wrapper != null) {
+                    marks[n++] = wrapper;
+                }
             }
         }
-        Object[] result = stack.current.marks;
-        stack.current.marks = null;
-        return result;
+        return n == count ? marks : Arrays.copyOf(marks, n);
+    }
+
+    /** A wrapper in {@code oldMarks} is alive, so a VALUE equal to its handle is that wrapper. */
+    private static boolean sameMarks(ValueWrapper[] oldMarks, long address, int count) {
+        if (oldMarks.length != count) {
+            return false;
+        }
+        for (int i = 0; i < count; i++) {
+            if (oldMarks[i].handle != Pointer.rawReadLong(address + (long) i * Long.BYTES)) {
+                return false;
+            }
+        }
+        return true;
     }
 
 }

@@ -64,4 +64,19 @@ describe "TruffleRuby data objects" do
 
     store.values.should == ["value 2", "value 1", "value 0"]
   end
+
+  it "keep many marked objects alive" do
+    store = CApiTruffleRubyDataSpecs::ValueStore.new
+
+    CApiTruffleRubyDataSpecs::ValueStore.gc_in_mark = false
+    begin
+      99.times { |i| store.unshift("value #{i}") }
+    ensure
+      CApiTruffleRubyDataSpecs::ValueStore.gc_in_mark = true
+    end
+    store.unshift("value 99")
+    GC.start
+
+    store.values.should == 99.downto(0).map { |i| "value #{i}" }
+  end
 end
