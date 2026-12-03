@@ -7,20 +7,27 @@ permissions:
 
 jobs:
   build_darwin:
-    name: Build darwin-${{ matrix.arch }} --parallelism=${{ matrix.config.parallelism }} MaxRAMPercentage=${{ matrix.config.max_ram_percentage }} Spotlight=${{ matrix.spotlight }} (${{ matrix.repeat }})
+    name: Build darwin-${{ matrix.arch }} MaxRAMPercentage=${{ matrix.config.max_ram_percentage }} GC=${{ matrix.config.gc }} (${{ matrix.repeat }})
     strategy:
       fail-fast: false
       matrix:
         arch: [aarch64]
         config:
-          # default means not passing the option, i.e. using the Native Image default
-          - { parallelism: 1, max_ram_percentage: 100 } # the original
-          - { parallelism: 3, max_ram_percentage: 80 }
-        spotlight: ['off']
+          # The Native Image builder uses Parallel GC by default
+          - { max_ram_percentage: 100, gc: parallel, java_args: '' } # the original
+          - { max_ram_percentage: 90, gc: parallel, java_args: '' }
+          - { max_ram_percentage: 85, gc: parallel, java_args: '' }
+          - { max_ram_percentage: 80, gc: parallel, java_args: '' }
+          - { max_ram_percentage: 75, gc: parallel, java_args: '' }
+          - { max_ram_percentage: 70, gc: parallel, java_args: '' }
+          - { max_ram_percentage: 80, gc: parallel-young-1g, java_args: '-XX:MaxNewSize=1g' }
+          - { max_ram_percentage: 80, gc: serial, java_args: '-XX:-UseParallelGC -XX:+UseSerialGC' }
+          - { max_ram_percentage: 80, gc: g1, java_args: '-XX:-UseParallelGC -XX:+UseG1GC' }
         repeat: [1, 2, 3]
     runs-on: 'macos-15'
     env:
-      JT_NATIVE_IMAGE_PARALLELISM: ${{ matrix.config.parallelism }}
+      JT_NATIVE_IMAGE_PARALLELISM: 1 # the original
+      JT_NATIVE_IMAGE_JAVA_ARGS: ${{ matrix.config.java_args }}
       JT_NATIVE_IMAGE_MAX_RAM_PERCENTAGE: ${{ matrix.config.max_ram_percentage }}
     steps:
     - name: Clone TruffleRuby
@@ -32,7 +39,6 @@ jobs:
     - uses: ./.github/actions/setup-jvmci-graal
 
     - name: Disable Spotlight indexing
-      if: matrix.spotlight == 'off'
       run: |
         sudo mdutil -a -i off
         mdutil -a -s

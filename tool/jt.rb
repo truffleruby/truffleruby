@@ -2562,6 +2562,7 @@ module Commands
       builder_args = []
       builder_args << "-J-XX:MaxRAMPercentage=#{max_ram_percentage}" unless max_ram_percentage == 'default'
       builder_args << "--parallelism=#{parallelism}" unless parallelism == 'default'
+      builder_args.concat ENV.fetch('JT_NATIVE_IMAGE_JAVA_ARGS', '').split.map { |arg| "-J#{arg}" }
       options = [*builder_args.map { |arg| "--extra-image-builder-argument=rubyvm:#{arg}" }, *options]
     end
 
