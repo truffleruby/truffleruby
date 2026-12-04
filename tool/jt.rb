@@ -2553,10 +2553,13 @@ module Commands
     if ENV['GITHUB_ACTIONS'] and darwin? and aarch64?
       # There is only 7GB of RAM on darwin-arm64 on GitHub Actions:
       # https://docs.github.com/en/actions/reference/runners/github-hosted-runners
-      # We tried various combinations of CPUs and Xmx in https://github.com/truffleruby/truffleruby/pull/4067,
-      # and the most consistent is Xmx7g 1CPU (median time ~1h31min),
-      # and is also the second fastest after Xmx8g 1CPU (median time ~1h26min).
-      options = ['--extra-image-builder-argument=rubyvm:-J-XX:MaxRAMPercentage=100', '--extra-image-builder-argument=rubyvm:--parallelism=1', *options]
+      # The Native Image builder needs more than that, so macOS keeps most of its heap in the memory compressor,
+      # which is what makes these builds slow. We tried various combinations of heap limit, number of threads and GC
+      # in https://github.com/truffleruby/truffleruby/pull/4629 (and before that in https://github.com/truffleruby/truffleruby/pull/4067):
+      # * MaxRAMPercentage=75 is the fastest (median ~1h05min vs ~1h29min for 100) and never swaps.
+      #   80 to 100 are slower and 85 and above swap, and at 70 the heap is too small and GC takes ~50% of the time.
+      # * More threads do not help, the build is limited by memory and not by CPU.
+      options = ['--extra-image-builder-argument=rubyvm:-J-XX:MaxRAMPercentage=75', '--extra-image-builder-argument=rubyvm:--parallelism=1', *options]
     end
 
     warning_as_error = !options.delete('--no-warning-as-error')
