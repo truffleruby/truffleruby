@@ -43,6 +43,14 @@ describe "C-API Proc function" do
       @p.rb_proc_new_with_pointer.should == true
     end
 
+    it "keeps the callback argument alive" do
+      3.times do
+        prc = @p.rb_proc_new_callback_arg(Object.new)
+        GC.start
+        prc.call.should.instance_of?(Object)
+      end
+    end
+
     it "calls the C function with the block passed in blockarg" do
       a_block = :foo.to_proc
       @p.rb_proc_new_blockarg.call(&a_block).should == a_block

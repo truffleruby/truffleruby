@@ -5,6 +5,7 @@ New features:
 
 Bug fixes:
 
+* Fix `dead handle` internal error when the argument passed to `rb_thread_create()`, `rb_proc_new()` or `rb_fiber_new()` is a `VALUE` not referenced elsewhere (#4645, @eregon).
 
 Compatibility:
 
