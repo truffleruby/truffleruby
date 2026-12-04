@@ -1,7 +1,7 @@
 suite = {
     "mxversion": "7.88.1",
     "name": "truffleruby",
-    "version": "40.1.0",
+    "version": "40.1.1",
     "release": True,
     "url": "https://github.com/truffleruby/truffleruby",
     "developer": {
