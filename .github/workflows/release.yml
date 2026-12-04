@@ -15,15 +15,10 @@ jobs:
         config:
           # The Native Image builder uses Parallel GC by default
           - { max_ram_percentage: 100, gc: parallel, java_args: '' } # the original
-          - { max_ram_percentage: 90, gc: parallel, java_args: '' }
-          - { max_ram_percentage: 85, gc: parallel, java_args: '' }
           - { max_ram_percentage: 80, gc: parallel, java_args: '' }
           - { max_ram_percentage: 75, gc: parallel, java_args: '' }
-          - { max_ram_percentage: 70, gc: parallel, java_args: '' }
-          - { max_ram_percentage: 80, gc: parallel-young-1g, java_args: '-XX:MaxNewSize=1g' }
           - { max_ram_percentage: 80, gc: serial, java_args: '-XX:-UseParallelGC -XX:+UseSerialGC' }
-          - { max_ram_percentage: 80, gc: g1, java_args: '-XX:-UseParallelGC -XX:+UseG1GC' }
-        repeat: [1, 2, 3]
+        repeat: [1, 2, 3, 4]
     runs-on: 'macos-15'
     env:
       JT_NATIVE_IMAGE_PARALLELISM: 1 # the original
