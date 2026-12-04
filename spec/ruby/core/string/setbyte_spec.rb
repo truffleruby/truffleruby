@@ -109,4 +109,28 @@ describe "String#setbyte" do
     str.setbyte(1, value)
     str.should == "hit"
   end
+
+  it "updates the #hash of the String" do
+    str = +"\0\0\0"
+    str.setbyte(0, "a".ord)
+    str.ascii_only?.should == true
+    str.hash.should == "a\0\0".hash
+
+    str.setbyte(0, "b".ord)
+    str.should == "b\0\0"
+    str.hash.should == "b\0\0".hash
+    { "b\0\0" => 1 }[str].should == 1
+  end
+
+  it "updates the #hash of a String previously used as a Hash key" do
+    counts = Hash.new(0)
+    buffer = +"\0\0\0"
+
+    [" ab", "abc", " ab"].each do |text|
+      text.bytes.each_with_index { |byte, i| buffer.setbyte(i, byte) }
+      counts[buffer] += 1
+    end
+
+    counts.should == { " ab" => 2, "abc" => 1 }
+  end
 end

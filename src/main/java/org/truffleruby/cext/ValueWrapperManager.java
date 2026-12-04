@@ -19,12 +19,14 @@ import com.oracle.truffle.api.CompilerDirectives;
 import com.oracle.truffle.api.dsl.GenerateCached;
 import com.oracle.truffle.api.dsl.GenerateInline;
 import com.oracle.truffle.api.nodes.Node;
+import org.truffleruby.core.array.ArrayUtils;
 import org.truffleruby.core.DataObjectFinalizerReference;
 import org.truffleruby.RubyContext;
 import org.truffleruby.RubyLanguage;
 import org.truffleruby.annotations.SuppressFBWarnings;
 import org.truffleruby.extra.ffi.Pointer;
 import org.truffleruby.language.ImmutableRubyObject;
+import org.truffleruby.language.Nil;
 import org.truffleruby.language.NotProvided;
 import org.truffleruby.language.RubyBaseNode;
 import org.truffleruby.language.RubyDynamicObject;
@@ -50,9 +52,11 @@ public final class ValueWrapperManager {
     public static final long MIN_FIXNUM_VALUE = -(1L << 62);
     public static final long MAX_FIXNUM_VALUE = (1L << 62) - 1;
 
-    public final ValueWrapper trueWrapper = new ValueWrapper(true, TRUE_HANDLE, null);
-    public final ValueWrapper falseWrapper = new ValueWrapper(false, FALSE_HANDLE, null);
-    public final ValueWrapper undefWrapper = new ValueWrapper(NotProvided.INSTANCE, UNDEF_HANDLE, null);
+    /** ValueWrappers are immutable, so the wrappers of these singletons are shared by all contexts. The wrapper of nil
+     * is {@link Nil#VALUE_WRAPPER}: it cannot be a constant here as that would be a class initialization cycle. */
+    public static final ValueWrapper FALSE_WRAPPER = new ValueWrapper(false, FALSE_HANDLE, null);
+    public static final ValueWrapper TRUE_WRAPPER = new ValueWrapper(true, TRUE_HANDLE, null);
+    public static final ValueWrapper UNDEF_WRAPPER = new ValueWrapper(NotProvided.INSTANCE, UNDEF_HANDLE, null);
 
     private volatile HandleBlockWeakReference[] blockMap = new HandleBlockWeakReference[0];
 
@@ -87,7 +91,7 @@ public final class ValueWrapperManager {
     private static HandleBlockWeakReference[] growMapIfRequired(HandleBlockWeakReference[] map, int blockIndex) {
         if (blockIndex + 1 > map.length) {
             final HandleBlockWeakReference[] copy = new HandleBlockWeakReference[blockIndex + 1];
-            System.arraycopy(map, 0, copy, 0, map.length);
+            ArrayUtils.copyPrefix(map, copy, map.length);
             map = copy;
         }
         return map;

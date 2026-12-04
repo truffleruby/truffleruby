@@ -56,4 +56,12 @@ describe "TruffleRuby data objects" do
     (@s.freed_roots - freed_roots).should == trees
     (@s.freed_children - freed_children).should == children
   end
+
+  it "keep marked objects alive when the mark function marks them in a different order" do
+    store = CApiTruffleRubyDataSpecs::ValueStore.new
+
+    3.times { |i| store.unshift("value #{i}") }
+
+    store.values.should == ["value 2", "value 1", "value 0"]
+  end
 end
