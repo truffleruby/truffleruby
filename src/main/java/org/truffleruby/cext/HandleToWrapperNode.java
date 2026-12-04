@@ -10,9 +10,9 @@
  */
 package org.truffleruby.cext;
 
-import static org.truffleruby.cext.ValueWrapperManager.FALSE_HANDLE;
-import static org.truffleruby.cext.ValueWrapperManager.TRUE_HANDLE;
-import static org.truffleruby.cext.ValueWrapperManager.UNDEF_HANDLE;
+import static org.truffleruby.cext.ValueWrapperManager.FALSE_WRAPPER;
+import static org.truffleruby.cext.ValueWrapperManager.TRUE_WRAPPER;
+import static org.truffleruby.cext.ValueWrapperManager.UNDEF_WRAPPER;
 
 import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.GenerateCached;
@@ -21,7 +21,7 @@ import com.oracle.truffle.api.dsl.GenerateUncached;
 import com.oracle.truffle.api.dsl.ImportStatic;
 import com.oracle.truffle.api.dsl.Specialization;
 import com.oracle.truffle.api.nodes.Node;
-import org.truffleruby.language.NotProvided;
+import org.truffleruby.language.Nil;
 import org.truffleruby.language.RubyBaseNode;
 
 /** Returns the ValueWrapper for a native VALUE handle */
@@ -40,22 +40,22 @@ public abstract class HandleToWrapperNode extends RubyBaseNode {
 
     @Specialization(guards = "handle == FALSE_HANDLE")
     static ValueWrapper unwrapFalse(long handle) {
-        return new ValueWrapper(false, FALSE_HANDLE, null);
+        return FALSE_WRAPPER;
     }
 
     @Specialization(guards = "handle == TRUE_HANDLE")
     static ValueWrapper unwrapTrue(long handle) {
-        return new ValueWrapper(true, TRUE_HANDLE, null);
+        return TRUE_WRAPPER;
     }
 
     @Specialization(guards = "handle == UNDEF_HANDLE")
     static ValueWrapper unwrapUndef(long handle) {
-        return new ValueWrapper(NotProvided.INSTANCE, UNDEF_HANDLE, null);
+        return UNDEF_WRAPPER;
     }
 
     @Specialization(guards = "handle == NIL_HANDLE")
     static ValueWrapper unwrapNil(long handle) {
-        return nil.getValueWrapper();
+        return Nil.VALUE_WRAPPER;
     }
 
     @Specialization(guards = "isTaggedLong(handle)")

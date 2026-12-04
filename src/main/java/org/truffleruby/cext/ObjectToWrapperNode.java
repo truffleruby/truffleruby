@@ -10,7 +10,10 @@
  */
 package org.truffleruby.cext;
 
+import static org.truffleruby.cext.ValueWrapperManager.FALSE_WRAPPER;
 import static org.truffleruby.cext.ValueWrapperManager.LONG_TAG;
+import static org.truffleruby.cext.ValueWrapperManager.TRUE_WRAPPER;
+import static org.truffleruby.cext.ValueWrapperManager.UNDEF_WRAPPER;
 
 import com.oracle.truffle.api.dsl.Bind;
 import com.oracle.truffle.api.dsl.ImportStatic;
@@ -55,15 +58,13 @@ public abstract class ObjectToWrapperNode extends RubyBaseNode {
     }
 
     @Specialization
-    ValueWrapper wrapBoolean(boolean value) {
-        return value
-                ? getContext().getValueWrapperManager().trueWrapper
-                : getContext().getValueWrapperManager().falseWrapper;
+    static ValueWrapper wrapBoolean(boolean value) {
+        return value ? TRUE_WRAPPER : FALSE_WRAPPER;
     }
 
     @Specialization
-    ValueWrapper wrapUndef(NotProvided value) {
-        return getContext().getValueWrapperManager().undefWrapper;
+    static ValueWrapper wrapUndef(NotProvided value) {
+        return UNDEF_WRAPPER;
     }
 
     @Specialization
@@ -74,8 +75,8 @@ public abstract class ObjectToWrapperNode extends RubyBaseNode {
     }
 
     @Specialization
-    ValueWrapper wrapNil(Nil value) {
-        return value.getValueWrapper();
+    static ValueWrapper wrapNil(Nil value) {
+        return Nil.VALUE_WRAPPER;
     }
 
     @Specialization(guards = "!isNil(value)")

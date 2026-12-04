@@ -21,7 +21,7 @@ suite = {
             {
                 "name": "regex",
                 "subdir": True,
-                "version": "18874154b83e85c6e7a4d744661b9041eae024bc",
+                "version": "a8bca99fdc838f00cb8875295f94bd2da3986963",
                 "urls": [
                     {"url": "https://github.com/truffleruby/graal.git", "kind": "git"},
                     {"url": "https://curio.ssw.jku.at/nexus/content/repositories/snapshots", "kind": "binary"},
@@ -570,6 +570,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         # Required to share code between the launcher and the rest,
@@ -601,6 +602,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         "TRUFFLERUBY-PROCESSOR": {
@@ -654,6 +656,7 @@ suite = {
                 "tag": ["default", "public"],
             },
             "noMavenJavadoc": True,
+            "compress": True,
         },
 
         "RUBY_POM": {

@@ -1676,7 +1676,7 @@ public abstract class CExtNodes {
 
             final byte[] result = new byte[resultLength];
             if (resultLength > 0) {
-                System.arraycopy(to, 0, result, 0, resultLength);
+                ArrayUtils.copyPrefix(to, result, resultLength);
             }
 
             return createString(node, fromByteArrayNode, result, Encodings.US_ASCII);
@@ -1692,7 +1692,7 @@ public abstract class CExtNodes {
             final int resultLength = enc.jcoding.codeToMbc(code, buf, 0);
             final byte[] result = new byte[resultLength];
             if (resultLength > 0) {
-                System.arraycopy(buf, 0, result, 0, resultLength);
+                ArrayUtils.copyPrefix(buf, result, resultLength);
             }
             return createString(fromByteArrayNode, result, Encodings.US_ASCII);
         }
@@ -1859,8 +1859,17 @@ public abstract class CExtNodes {
 
         @Specialization
         Object rbGCMark(long handle,
+                @Cached InlinedBranchProfile immediateProfile,
                 @Cached InlinedBranchProfile noExceptionProfile,
                 @Cached HandleToWrapperNode handleToWrapperNode) {
+            if (!ValueWrapperManager.isTaggedObject(handle)) {
+                // Immediates like small Integers, true, false and nil don't need to be kept alive. They also get a
+                // new ValueWrapper each time (except nil), so adding them would never match the previous mark list
+                // and would make addMark copy it on every run.
+                immediateProfile.enter(this);
+                return nil;
+            }
+
             ValueWrapper wrappedValue = handleToWrapperNode.execute(this, handle);
             if (wrappedValue != null) {
                 noExceptionProfile.enter(this);

@@ -14,6 +14,7 @@ import org.truffleruby.RubyContext;
 import org.truffleruby.RubyLanguage;
 import org.truffleruby.collections.PEBiFunction;
 import org.truffleruby.core.array.ArrayHelpers;
+import org.truffleruby.core.array.ArrayUtils;
 import org.truffleruby.core.array.RubyArray;
 import org.truffleruby.core.basicobject.ReferenceEqualNode;
 import org.truffleruby.core.cast.BooleanCastNode;
@@ -342,7 +343,7 @@ public final class PackedHashStoreLibrary {
     @ExportMessage(name = "copyStore")
     static Object[] copyStore(Object[] store) {
         final Object[] copied = createStore();
-        System.arraycopy(store, 0, copied, 0, TOTAL_ELEMENTS);
+        ArrayUtils.copyPrefix(store, copied, TOTAL_ELEMENTS);
         return copied;
     }
 

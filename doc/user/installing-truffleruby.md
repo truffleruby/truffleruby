@@ -28,6 +28,8 @@ Thanks to these additional features, TruffleRuby runs faster and more memory eff
 
 ## Download Links
 
+See [Runtime Configurations](../../README.md#truffleruby-runtime-configurations) for choosing between the Native and JVM standalones.
+
 ### Native Standalone
 
 Releases of the Native Standalone are [available on GitHub](https://github.com/truffleruby/truffleruby/releases/latest).

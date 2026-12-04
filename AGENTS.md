@@ -173,7 +173,8 @@ When making user-visible changes, add an entry to `CHANGELOG.md`:
 ```
 
 Only user-visible changes get an entry; internal or build-infrastructure changes do not.
-See `CONTRIBUTING.md` for more details.
+Before adding an entry, read the ChangeLog section of `CONTRIBUTING.md` to choose the right section:
+a fix often belongs under `Compatibility`, not `Bug fixes`.
 
 ### Commits and Branches
 
@@ -182,6 +183,8 @@ See `CONTRIBUTING.md` for more details.
 - Before amending or rebasing a topic branch, check it has not already been merged into
   master; follow-ups to merged work go on a new branch based on latest master.
 - Do not add a `Claude-Session` trailer to commit messages.
+- When a pull request fixes an issue, start its description with `Fixes #ISSUE` (or the full
+  issue URL) so the issue is linked and closed when the pull request is merged.
 
 ### Java Code
 
