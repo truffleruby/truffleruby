@@ -75,6 +75,10 @@ jobs:
       run: echo "$PWD/bin" >> $GITHUB_PATH
     - uses: ./.github/actions/setup-jvmci-graal
 
+    # Spotlight indexing competes for the little RAM and the few CPUs with the Native Image builds
+    - name: Disable Spotlight indexing
+      run: sudo mdutil -a -i off
+
     - run: jt build_release_archives
 
     - uses: actions/upload-artifact@v7
