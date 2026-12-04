@@ -2,6 +2,7 @@
 
 New features:
 
+* Support `foreign_object::NAME` to read a member of a foreign object, and expose the constants of a Ruby module as interop members, so that `mod::NAME` works for a module from another context like `Polyglot::InnerContext` (#4611, @eregon).
 
 Bug fixes:
 
