@@ -22,6 +22,11 @@ describe "Time#iso8601" do
       t.iso8601(digits).should == "1985-04-12T23:20:50.52Z"
     end
 
+    it "treats a negative number of fraction digits as 0" do
+      t = Time.utc(1985, 4, 12, 23, 20, 50, 521245)
+      t.iso8601(-1).should == "1985-04-12T23:20:50Z"
+    end
+
     it "year is always at least 4 digits" do
       t = Time.utc(12, 4, 12)
       t.iso8601.should ==  "0012-04-12T00:00:00Z"
