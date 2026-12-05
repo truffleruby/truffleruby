@@ -239,6 +239,12 @@ describe :time_params_microseconds, shared: true do
     t.usec.should == 123
   end
 
+  it "handles microseconds as a String" do
+    t = Time.send(@method, 2000, 1, 1, 20, 15, 1, "123")
+    t.usec.should == 123
+    t.nsec.should == 123000
+  end
+
   it "coerces the microseconds with #to_int" do
     m = mock(:int)
     m.should_receive(:to_int).and_return(123)
@@ -246,8 +252,34 @@ describe :time_params_microseconds, shared: true do
     t.usec.should == 123
   end
 
+  it "coerces the microseconds with #to_r when #to_int is also defined" do
+    m = mock(:rational)
+    def m.to_int; 9 end
+    m.should_receive(:to_r).and_return(Rational(99, 10))
+    t = Time.send(@method, 2000, 1, 1, 20, 15, 1, m)
+    t.usec.should == 9
+    t.nsec.should == 9900
+  end
+
+  it "raises a TypeError when microseconds responds to #to_r without #to_int" do
+    m = mock('rational-but-no-to_int')
+    def m.to_r; Rational(99, 10) end
+    -> { Time.send(@method, 2000, 1, 1, 20, 15, 1, m) }.should.raise(TypeError)
+  end
+
+  it "raises a TypeError for non-numeric microseconds" do
+    -> { Time.send(@method, 2000, 1, 1, 20, 15, 1, Object.new) }.should.raise(TypeError)
+    -> { Time.send(@method, 2000, 1, 1, 20, 15, 1, :sym) }.should.raise(TypeError)
+
+    s = mock('str')
+    s.stub!(:to_str).and_return("123")
+    -> { Time.send(@method, 2000, 1, 1, 20, 15, 1, s) }.should.raise(TypeError)
+  end
+
   it "raises an ArgumentError for out of range microsecond" do
     -> { Time.send(@method, 2000, 1, 1, 20, 15, 1, 1000000) }.should.raise(ArgumentError)
+    -> { Time.send(@method, 2000, 1, 1, 20, 15, 1, -1) }.should.raise(ArgumentError)
+    -> { Time.send(@method, 2000, 1, 1, 20, 15, 1, -0.5) }.should.raise(ArgumentError)
   end
 
   it "handles fractional microseconds as a Float" do
@@ -267,6 +299,12 @@ describe :time_params_microseconds, shared: true do
     t.sec.should == 1
     t.usec.should == 2
     t.nsec.should == 2000
+  end
+
+  it "preserves fractional seconds if given nil value for microseconds" do
+    t = Time.send(@method, 2000, 1, 1, 20, 15, 1.75, nil)
+    t.sec.should == 1
+    t.usec.should == 750000
   end
 
   it "ignores fractional seconds if a passed fractional number of microseconds" do
