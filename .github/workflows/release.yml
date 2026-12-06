@@ -14,9 +14,9 @@ jobs:
         arch: [aarch64]
         config:
           # The Native Image builder uses Parallel GC by default
-          - { max_ram_percentage: 75, gc: parallel, java_args: '' } # the setting now on master
           - { max_ram_percentage: 80, gc: parallel-young-1g, java_args: '-XX:MaxNewSize=1g' }
-          - { max_ram_percentage: 75, gc: parallel-young-1g, java_args: '-XX:MaxNewSize=1g' }
+          - { max_ram_percentage: 80, gc: parallel-young-768m, java_args: '-XX:MaxNewSize=768m' }
+          - { max_ram_percentage: 80, gc: parallel-young-512m, java_args: '-XX:MaxNewSize=512m' }
         repeat: [1, 2, 3, 4]
     runs-on: 'macos-15'
     env:
