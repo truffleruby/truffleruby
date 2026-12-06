@@ -102,8 +102,6 @@ public final class ReadConstantNode extends RubyContextSourceNode {
             final boolean defined;
             if (moduleProfile.profile(moduleObject instanceof RubyModule)) {
                 defined = getConstantIfDefined((RubyModule) moduleObject) != null;
-            } else if (foreignProfile.profile(RubyGuards.isForeignObject(moduleObject))) {
-                defined = getInteropLibrary().isMemberReadable(moduleObject, name);
             } else {
                 defined = false;
             }

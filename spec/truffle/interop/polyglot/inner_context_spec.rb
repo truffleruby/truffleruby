@@ -58,10 +58,6 @@ describe "Polyglot::InnerContext" do
       mod::Klass::VERSION.should == "1.0"
       mod::Klass.new.should.is_a?(mod::Klass)
       -> { mod::UNDEFINED }.should.raise(NameError)
-
-      defined?(mod::CONST).should == "constant"
-      defined?(mod::Klass::VERSION).should == "constant"
-      defined?(mod::UNDEFINED).should == nil
     end
   end
 
@@ -86,19 +82,15 @@ describe "Polyglot::InnerContext" do
 
       # inherited constants are found
       mod::INHERITED.should == 1
-      defined?(mod::INHERITED).should == "constant"
 
       # top-level constants are not found for a module
       -> { mod::Comparable }.should.raise(NameError)
-      defined?(mod::Comparable).should == nil
 
       # private constants are not exposed
       -> { mod::PRIVATE }.should.raise(NameError)
-      defined?(mod::PRIVATE).should == nil
 
       # const_missing is not called
       -> { mod::UNDEFINED }.should.raise(NameError)
-      defined?(mod::UNDEFINED).should == nil
     end
   end
 
