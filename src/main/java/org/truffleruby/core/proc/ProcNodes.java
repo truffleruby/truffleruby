@@ -11,9 +11,11 @@
 package org.truffleruby.core.proc;
 
 import com.oracle.truffle.api.RootCallTarget;
+import com.oracle.truffle.api.Truffle;
 import com.oracle.truffle.api.dsl.GenerateUncached;
 import com.oracle.truffle.api.dsl.NeverDefault;
 import com.oracle.truffle.api.frame.Frame;
+import com.oracle.truffle.api.frame.FrameDescriptor;
 import com.oracle.truffle.api.profiles.InlinedConditionProfile;
 import com.oracle.truffle.api.strings.TruffleString;
 import org.truffleruby.RubyLanguage;
@@ -271,6 +273,55 @@ public abstract class ProcNodes {
                     getLanguage().procShape);
             AllocationTracing.trace(composedProc, this);
             return composedProc;
+        }
+    }
+
+    /** Returns a copy of the block with the given self, as a lambda if {@code lambda} is true.
+     * <p>
+     * The self of a block is the self in the arguments of its declaration frame, see {@link ProcOperations#getSelf}
+     * which is used by {@link CallBlockNode}, and that frame is shared with the other blocks declared in it. So the
+     * returned Proc gets its own copy of the declaration frame, and of the declaration frames of that frame, with the
+     * given self set in the copy of the declaration frame. As a result the returned Proc has a copy of the local
+     * variables it captures and no longer shares them with the scopes it is declared in. This is similar to
+     * Ractor.shareable_proc and Ractor.shareable_lambda on CRuby, which return a Proc isolated from the local variables
+     * it captures. */
+    @Primitive(name = "proc_with_self")
+    public abstract static class ProcWithSelfNode extends PrimitiveArrayArgumentsNode {
+
+        @TruffleBoundary
+        @Specialization
+        RubyProc withSelf(RubyProc block, Object self, boolean lambda) {
+            final MaterializedFrame declarationFrame = copyFrame(block.declarationFrame);
+            RubyArguments.setSelf(declarationFrame.getArguments(), self);
+
+            final RubyProc proc = ProcOperations.createRubyProc(
+                    coreLibrary().procClass,
+                    getLanguage().procShape,
+                    lambda ? ProcType.LAMBDA : ProcType.PROC,
+                    block.getSharedMethodInfo(),
+                    block.callTargets,
+                    declarationFrame,
+                    block.declarationVariables,
+                    block.declaringMethod,
+                    lambda ? null : block.frameOnStackMarker,
+                    block.declarationContext);
+            AllocationTracing.trace(proc, this);
+            return proc;
+        }
+
+        private static MaterializedFrame copyFrame(MaterializedFrame frame) {
+            final FrameDescriptor descriptor = frame.getFrameDescriptor();
+            assert descriptor.getNumberOfAuxiliarySlots() == 0;
+
+            final MaterializedFrame copy = Truffle.getRuntime()
+                    .createMaterializedFrame(frame.getArguments().clone(), descriptor);
+            frame.copyTo(0, copy, 0, descriptor.getNumberOfSlots());
+
+            final MaterializedFrame parent = RubyArguments.getDeclarationFrame(frame);
+            if (parent != null) {
+                RubyArguments.setDeclarationFrame(copy, copyFrame(parent));
+            }
+            return copy;
         }
     }
 
