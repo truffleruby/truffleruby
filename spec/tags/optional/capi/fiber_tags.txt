@@ -1,0 +1,1 @@
+slow:C-API Fiber function rb_fiber_new keeps the callback argument alive

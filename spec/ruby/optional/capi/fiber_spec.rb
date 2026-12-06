@@ -50,6 +50,14 @@ describe "C-API Fiber function" do
     it "passes non-Ruby pointers to the fiber callback" do
       @s.rb_fiber_new_with_pointer.should == true
     end
+
+    it "keeps the callback argument alive" do
+      3.times do
+        fiber = @s.rb_fiber_new_callback_arg(Object.new)
+        GC.start
+        fiber.resume.should.instance_of?(Object)
+      end
+    end
   end
 
   describe "rb_fiber_raise" do

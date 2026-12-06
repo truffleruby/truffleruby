@@ -5,9 +5,11 @@ New features:
 
 Bug fixes:
 
+* Fix `dead handle` internal error when the argument passed to `rb_thread_create()`, `rb_proc_new()` or `rb_fiber_new()` is a `VALUE` not referenced elsewhere (#4645, @eregon).
 
 Compatibility:
 
+* Fix `Time.utc`, `Time.local`, `Time#round`, `#floor`, `#ceil` and `#iso8601` to convert their Integer arguments with `#to_int` (#4607, @taxor03).
 
 Performance:
 

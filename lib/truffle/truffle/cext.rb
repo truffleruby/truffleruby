@@ -1254,9 +1254,11 @@ module Truffle::CExt
 
   def rb_proc_new(function, value)
     use_cext_lock = Primitive.use_cext_lock?
+    value_wrapper = Primitive.cext_to_wrapper_or_nil(value) # keep value alive, see rb_thread_create
     Primitive.cext_wrap(Proc.new do |*args, &block|
       locked = Primitive.cext_push_lock_and_frame(Primitive.caller_special_variables_if_available, nil, use_cext_lock)
       begin
+        Primitive.cext_keep_alive(value_wrapper)
         Primitive.cext_unwrap(Primitive.cext_invoke_l_lllill(RB_BLOCK_CALL_FUNC_WRAPPER,
           function,
           Primitive.cext_wrap(args.first), # yieldarg
@@ -2150,9 +2152,15 @@ module Truffle::CExt
 
   def rb_thread_create(fn, args)
     use_cext_lock = Primitive.use_cext_lock?
+    # args is a void* but it can be a VALUE, and then this block might be the only reference to that object.
+    # For example the caller creates an Array, passes it as args and returns: without the wrapper captured below,
+    # the Array could be GC'd before fn runs and fn would receive a dead handle.
+    # CRuby also keeps args alive, by marking it conservatively.
+    args_wrapper = Primitive.cext_to_wrapper_or_nil(args)
     Thread.new do
       locked = Primitive.cext_push_lock_and_frame(Primitive.caller_special_variables_if_available, nil, use_cext_lock)
       begin
+        Primitive.cext_keep_alive(args_wrapper)
         Primitive.cext_invoke_l_ll(POINTER_TO_POINTER_WRAPPER, fn, args)
       ensure
         Primitive.cext_pop_lock_and_frame(locked)
@@ -2442,9 +2450,11 @@ module Truffle::CExt
 
   def rb_fiber_new(function, value)
     use_cext_lock = Primitive.use_cext_lock?
+    value_wrapper = Primitive.cext_to_wrapper_or_nil(value) # keep value alive, see rb_thread_create
     Fiber.new do |*args|
       locked = Primitive.cext_push_lock_and_frame(nil, nil, use_cext_lock)
       begin
+        Primitive.cext_keep_alive(value_wrapper)
         Primitive.cext_unwrap(Primitive.cext_invoke_l_lllill(RB_BLOCK_CALL_FUNC_WRAPPER,
           function,
           Primitive.cext_wrap(args.first), # yieldarg

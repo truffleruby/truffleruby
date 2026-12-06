@@ -90,6 +90,7 @@ import org.truffleruby.interop.ToJavaStringNode;
 import org.truffleruby.core.string.ImmutableRubyString;
 import org.truffleruby.language.LazyWarningNode;
 import org.truffleruby.language.LexicalScope;
+import org.truffleruby.language.Nil;
 import org.truffleruby.language.RubyBaseNode;
 import org.truffleruby.language.RubyDynamicObject;
 import org.truffleruby.language.RubyGuards;
@@ -1840,6 +1841,35 @@ public abstract class CExtNodes {
         }
     }
 
+
+    /** Returns the ValueWrapper if the given native value is a handle of a live object and nil otherwise, e.g. for a
+     * pointer which is not a VALUE. Holding the ValueWrapper keeps the object and its handle alive. */
+    @Primitive(name = "cext_to_wrapper_or_nil")
+    public abstract static class CExtToWrapperOrNilNode extends PrimitiveArrayArgumentsNode {
+        @Specialization
+        Object toWrapperOrNil(long handle,
+                @Cached HandleToWrapperNode handleToWrapperNode,
+                @Cached InlinedConditionProfile validHandleProfile) {
+            final ValueWrapper wrapper = handleToWrapperNode.execute(this, handle);
+            return validHandleProfile.profile(this, wrapper != null) ? wrapper : nil;
+        }
+    }
+
+    /** Keeps the given ValueWrapper alive until the current C extension call frame is popped, does nothing for nil. */
+    @Primitive(name = "cext_keep_alive")
+    public abstract static class CExtKeepAliveNode extends PrimitiveArrayArgumentsNode {
+        @Specialization
+        Object keepAlive(ValueWrapper wrapper,
+                @Cached MarkingServiceNodes.KeepAliveNode keepAliveNode) {
+            keepAliveNode.execute(this, wrapper);
+            return nil;
+        }
+
+        @Specialization
+        Object keepAlive(Nil wrapper) {
+            return nil;
+        }
+    }
 
     @CoreMethod(names = "create_mark_list", onSingleton = true, required = 1)
     public abstract static class NewMarkerList extends CoreMethodArrayArgumentsNode {

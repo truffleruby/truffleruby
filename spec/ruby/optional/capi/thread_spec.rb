@@ -90,6 +90,15 @@ describe "C-API Thread function" do
       }.should.raise(RuntimeError, "my error")
     end
 
+    it "keeps the argument alive until the function returns" do
+      3.times do
+        thr = @t.rb_thread_create(-> x { ScratchPad.record x.class }, Object.new)
+        GC.start
+        thr.join
+        ScratchPad.recorded.should == Object
+      end
+    end
+
     it "sets the thread's group" do
       thr = @t.rb_thread_create(-> x { }, nil)
       begin

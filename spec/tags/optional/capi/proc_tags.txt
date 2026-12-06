@@ -1,0 +1,1 @@
+slow:C-API Proc function rb_proc_new keeps the callback argument alive

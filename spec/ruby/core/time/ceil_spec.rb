@@ -13,6 +13,10 @@ describe "Time#ceil" do
     @time.ceil(0).should == Time.utc(2010, 3, 30, 5, 43, 26.to_r)
   end
 
+  it "ceils to 0 decimal places when nil is given" do
+    @time.ceil(nil).should == Time.utc(2010, 3, 30, 5, 43, 26.to_r)
+  end
+
   it "ceils to 2 decimal places with an explicit argument" do
     @time.ceil(2).should == Time.utc(2010, 3, 30, 5, 43, "25.02".to_r)
   end
@@ -23,6 +27,16 @@ describe "Time#ceil" do
 
   it "ceils to 7 decimal places with an explicit argument" do
     @time.ceil(7).should == Time.utc(2010, 3, 30, 5, 43, "25.0123457".to_r)
+  end
+
+  it "converts the number of decimal places with #to_int" do
+    places = mock('places')
+    places.should_receive(:to_int).and_return(7)
+    @time.ceil(places).should == Time.utc(2010, 3, 30, 5, 43, "25.0123457".to_r)
+  end
+
+  it "raises an ArgumentError for a negative number of decimal places" do
+    -> { @time.ceil(-1) }.should.raise(ArgumentError, "negative ndigits given")
   end
 
   it "returns an instance of Time, even if #ceil is called on a subclass" do
