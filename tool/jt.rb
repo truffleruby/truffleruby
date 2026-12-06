@@ -2556,10 +2556,15 @@ module Commands
       # The Native Image builder needs more than that, so macOS keeps most of its heap in the memory compressor,
       # which is what makes these builds slow. We tried various combinations of heap limit, number of threads and GC
       # in https://github.com/truffleruby/truffleruby/pull/4629 (and before that in https://github.com/truffleruby/truffleruby/pull/4067):
-      # * MaxRAMPercentage=75 is the fastest (median ~1h05min vs ~1h29min for 100) and never swaps.
-      #   80 to 100 are slower and 85 and above swap, and at 70 the heap is too small and GC takes ~50% of the time.
+      # * Capping the young generation with MaxNewSize=1g is the fastest (median ~55min vs ~1h08min without the cap
+      #   and ~1h29min for MaxRAMPercentage=100 without the cap), most likely because the builder then reuses a
+      #   small set of pages instead of cycling through memory which macOS has already compressed.
+      # * With the cap, MaxRAMPercentage=80 and 75 are equally fast and neither swaps, and 80 leaves more room
+      #   in the old generation. Without the cap, 75 is the fastest, 85 and above swap, and at 70 the heap is too
+      #   small and GC takes ~50% of the time.
       # * More threads do not help, the build is limited by memory and not by CPU.
-      options = ['--extra-image-builder-argument=rubyvm:-J-XX:MaxRAMPercentage=75', '--extra-image-builder-argument=rubyvm:--parallelism=1', *options]
+      builder_args = %w[-J-XX:MaxRAMPercentage=80 -J-XX:MaxNewSize=1g --parallelism=1]
+      options = [*builder_args.map { |arg| "--extra-image-builder-argument=rubyvm:#{arg}" }, *options]
     end
 
     warning_as_error = !options.delete('--no-warning-as-error')
