@@ -19,6 +19,9 @@ Compatibility:
 * Fix `format` to convert a width or precision given as `*N$` with `#to_int` (#4605, @taxor03).
 * Fix `Encoding::Converter#putback` to convert the maximum with `#to_int` and accept `nil`, and `Encoding::Converter#replacement=` to convert the replacement with `#to_str` and return its argument (#4605, @taxor03).
 * Fix `StringIO#pos=`, `#lineno=` and the `whence` argument of `#seek` to convert their argument with `#to_int` (#4653, @taxor03).
+* Fix `Array#[]`, `#[]=`, `#slice!`, `#fill`, `#values_at`, `String#[]`, `#[]=`, `#byteslice` and `#bytesplice` to accept a range-like object (one that responds to `#begin`, `#end` and `#exclude_end?`) like a `Range` (#4654, @taxor03).
+* Fix `Kernel#rand`, `Random#rand`, `Random.rand`, `Comparable#clamp`, `Struct#values_at`, `MatchData#[]`, `MatchData#values_at` and `Integer#[]` to accept a range-like object like a `Range` (#4654, @taxor03).
+* Fix `Kernel#caller`, `Kernel#caller_locations`, `Thread#backtrace` and `Thread#backtrace_locations` to accept a range-like object like a `Range` (#4654, @taxor03).
 
 Performance:
 

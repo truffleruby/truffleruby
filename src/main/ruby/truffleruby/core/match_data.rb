@@ -135,8 +135,8 @@ class MatchData
     indexes.each do |elem|
       if Primitive.is_a?(elem, String) || Primitive.is_a?(elem, Symbol)
         out << self[elem]
-      elsif Primitive.is_a?(elem, Range)
-        start, length = Primitive.range_normalized_start_length(elem, size)
+      elsif (range = Truffle::RangeOperations.range_values(elem))
+        start, length = Primitive.range_normalized_start_length(range, size)
         finish = start + length - 1
 
         raise RangeError, "#{elem} out of range" if start < 0

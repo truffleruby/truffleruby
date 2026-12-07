@@ -368,8 +368,8 @@ class Struct
     out = []
 
     args.each do |elem|
-      if Primitive.is_a?(elem, Range)
-        start, length = Primitive.range_normalized_start_length(elem, size)
+      if (range = Truffle::RangeOperations.range_values(elem))
+        start, length = Primitive.range_normalized_start_length(range, size)
         finish = start + length - 1
 
         raise RangeError, "#{elem} out of range" if start < 0

@@ -288,7 +288,7 @@ public abstract class ArrayNodes {
         @Specialization(guards = "isArithmeticSequence(enumerator, isANode)")
         Object indexArithmeticSequence(RubyArray array, Object enumerator, NotProvided length,
                 @Cached @Shared IsANode isANode,
-                @Cached DispatchNode callSliceArithmeticSequence) {
+                @Cached @Exclusive DispatchNode callSliceArithmeticSequence) {
             return callSliceArithmeticSequence.call(array, "slice_arithmetic_sequence", enumerator);
         }
 
@@ -299,7 +299,15 @@ public abstract class ArrayNodes {
                         "!isArithmeticSequence(index, isANode)" })
         Object indexFallback(RubyArray array, Object index, NotProvided length,
                 @Cached @Shared IsANode isANode,
+                @Cached @Exclusive DispatchNode rangeValuesNode,
+                @Cached @Exclusive DispatchNode indexRangeNode,
                 @Cached AtNode accessWithIndexConversion) {
+            // MRI: rb_range_beg_len in rb_ary_aref1, for a range-like object
+            final Object range = rangeValuesNode.call(coreLibrary().truffleRangeOperationsModule, "range_values",
+                    index);
+            if (range != nil) {
+                return indexRangeNode.call(array, "[]", range);
+            }
             return accessWithIndexConversion.executeAt(array, index);
         }
 
@@ -374,7 +382,15 @@ public abstract class ArrayNodes {
 
         @Specialization(guards = { "!isInteger(start)", "!isRubyRange(start)" })
         Object fallbackBinary(RubyArray array, Object start, Object value, NotProvided unused,
+                @Cached @Exclusive DispatchNode rangeValuesNode,
+                @Cached @Exclusive DispatchNode setRangeNode,
                 @Cached @Shared ToIntNode startToInt) {
+            // MRI: rb_range_beg_len in rb_ary_aset, for a range-like object
+            final Object range = rangeValuesNode.call(coreLibrary().truffleRangeOperationsModule, "range_values",
+                    start);
+            if (range != nil) {
+                return setRangeNode.call(array, "[]=", range, value);
+            }
             return executeIntIndex(array, startToInt.execute(start), value, unused);
         }
 
