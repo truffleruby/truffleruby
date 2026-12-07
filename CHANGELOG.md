@@ -10,6 +10,7 @@ Bug fixes:
 Compatibility:
 
 * Fix `Time.utc`, `Time.local`, `Time#round`, `#floor`, `#ceil` and `#iso8601` to convert their Integer arguments with `#to_int` (#4607, @taxor03).
+* Fix `StringIO#pos=`, `#lineno=` and the `whence` argument of `#seek` to convert their argument with `#to_int` (#4653, @taxor03).
 
 Performance:
 
