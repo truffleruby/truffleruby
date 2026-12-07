@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Iterator;
 
 import com.oracle.truffle.api.TruffleSafepoint;
+import com.oracle.truffle.api.dsl.Bind;
 import com.oracle.truffle.api.dsl.GenerateCached;
 import com.oracle.truffle.api.dsl.GenerateInline;
 import com.oracle.truffle.api.dsl.NeverDefault;
@@ -250,7 +251,6 @@ public abstract class MatchDataNodes {
     public abstract static class GetIndexNode extends RubyBaseNode {
 
         @Child private RegexpNode regexpNode;
-        @Child private ValuesNode getValuesNode = ValuesNode.create();
 
         protected abstract Object execute(RubyMatchData matchData, Object index, Object length);
 
@@ -287,7 +287,9 @@ public abstract class MatchDataNodes {
         }
 
         @Specialization
-        Object getIndex(RubyMatchData matchData, int index, int length,
+        static Object getIndex(RubyMatchData matchData, int index, int length,
+                @Bind Node node,
+                @Cached @Shared ValuesNode getValuesNode,
                 @Cached @Exclusive InlinedConditionProfile negativeLengthProfile,
                 @Cached @Exclusive InlinedConditionProfile normalizedIndexProfile,
                 @Cached @Exclusive InlinedConditionProfile negativeIndexProfile,
@@ -295,31 +297,31 @@ public abstract class MatchDataNodes {
                 @Cached @Exclusive InlinedConditionProfile tooLargeTotalProfile) {
             final Object[] values = getValuesNode.execute(matchData);
 
-            if (negativeLengthProfile.profile(this, length < 0)) {
+            if (negativeLengthProfile.profile(node, length < 0)) {
                 return nil;
             }
 
-            if (normalizedIndexProfile.profile(this, index < 0)) {
+            if (normalizedIndexProfile.profile(node, index < 0)) {
                 index += values.length;
 
-                if (negativeIndexProfile.profile(this, index < 0)) {
+                if (negativeIndexProfile.profile(node, index < 0)) {
                     return nil;
                 }
             }
 
-            if (tooLargeIndexProfile.profile(this, index > values.length)) {
+            if (tooLargeIndexProfile.profile(node, index > values.length)) {
                 return nil;
             }
 
             int endIndex = index + length;
             // Not endIndex > values.length, as index + length overflows for a length near Integer.MAX_VALUE
-            if (tooLargeTotalProfile.profile(this, length > values.length - index)) {
+            if (tooLargeTotalProfile.profile(node, length > values.length - index)) {
                 endIndex = values.length;
             }
 
             final Object[] store = Arrays.copyOfRange(values, index, endIndex);
 
-            return createArray(store);
+            return createArray(node, store);
         }
 
         @Specialization(
@@ -380,8 +382,34 @@ public abstract class MatchDataNodes {
             return executeGetIndex(matchData, toIntNode.execute(index), NotProvided.INSTANCE);
         }
 
+        @Specialization(guards = { "wasProvided(length)", "!isInteger(index) || !isInteger(length)" })
+        static Object getIndexCoerce(RubyMatchData matchData, Object index, Object length,
+                @Bind Node node,
+                @Cached ToLongNode toLongNode,
+                @Cached @Exclusive InlinedConditionProfile indexFitsInIntProfile,
+                @Cached @Shared ValuesNode getValuesNode,
+                @Cached @Exclusive InlinedConditionProfile negativeLengthProfile,
+                @Cached @Exclusive InlinedConditionProfile normalizedIndexProfile,
+                @Cached @Exclusive InlinedConditionProfile negativeIndexProfile,
+                @Cached @Exclusive InlinedConditionProfile tooLargeIndexProfile,
+                @Cached @Exclusive InlinedConditionProfile tooLargeTotalProfile) {
+            long indexLong = toLongNode.execute(node, index);
+            long lengthLong = toLongNode.execute(node, length);
+
+            if (indexFitsInIntProfile.profile(node, (int) indexLong != indexLong)) {
+                return nil;
+            }
+
+            int lengthInt = (int) Math.max(-1L, Math.min(lengthLong, Integer.MAX_VALUE));
+            return getIndex(matchData, (int) indexLong, lengthInt, node, getValuesNode,
+                    negativeLengthProfile, normalizedIndexProfile, negativeIndexProfile,
+                    tooLargeIndexProfile, tooLargeTotalProfile);
+        }
+
         @Specialization(guards = "isRubyRange(range)")
-        Object getIndexRange(RubyMatchData matchData, Object range, NotProvided other,
+        static Object getIndexRange(RubyMatchData matchData, Object range, NotProvided other,
+                @Bind Node node,
+                @Cached @Shared ValuesNode getValuesNode,
                 @Cached RangeNodes.NormalizedStartLengthNode startLengthNode,
                 @Cached @Exclusive InlinedConditionProfile negativeStart) {
             final Object[] values = getValuesNode.execute(matchData);
@@ -390,12 +418,12 @@ public abstract class MatchDataNodes {
             int start = startLength[0];
             int length = Math.max(startLength[1], 0); // negative length leads to returning an empty array
 
-            if (negativeStart.profile(this, start < 0)) {
+            if (negativeStart.profile(node, start < 0)) {
                 return Nil.INSTANCE;
             }
 
             int end = Math.min(start + length, values.length);
-            return createArray(Arrays.copyOfRange(values, start, end));
+            return createArray(node, Arrays.copyOfRange(values, start, end));
         }
 
         @TruffleBoundary
@@ -469,30 +497,9 @@ public abstract class MatchDataNodes {
     @CoreMethod(names = "[]", required = 1, optional = 1, lowerFixnum = { 1, 2 })
     public abstract static class GetIndexCoreMethodNode extends CoreMethodArrayArgumentsNode {
         @Specialization
-        Object getIndex(RubyMatchData matchData, Object index, NotProvided length,
-                @Cached @Shared GetIndexNode getIndexNode) {
-            return getIndexNode.execute(matchData, index, length);
-        }
-
-        @Specialization
-        Object getIndex(RubyMatchData matchData, int index, int length,
-                @Cached @Shared GetIndexNode getIndexNode) {
-            return getIndexNode.execute(matchData, index, length);
-        }
-
-        @Specialization(guards = { "wasProvided(length)", "!isInteger(index) || !isInteger(length)" })
-        Object getIndexCoerce(RubyMatchData matchData, Object index, Object length,
-                @Cached ToLongNode toLongNode,
-                @Cached @Shared GetIndexNode getIndexNode) {
-            // Like match_aref() in CRuby, which converts both with NUM2LONG()
-            long indexLong = toLongNode.execute(this, index);
-            long lengthLong = toLongNode.execute(this, length);
-            if (lengthLong < 0 || (int) indexLong != indexLong) {
-                return nil;
-            }
-            // A length beyond the number of groups returns all groups from the index
-            int lengthInt = (int) Math.min(lengthLong, Integer.MAX_VALUE);
-            return getIndexNode.execute(matchData, (int) indexLong, lengthInt);
+        Object getIndex(RubyMatchData matchData, Object index, Object maybeLength,
+                @Cached GetIndexNode getIndexNode) {
+            return getIndexNode.execute(matchData, index, maybeLength);
         }
     }
 

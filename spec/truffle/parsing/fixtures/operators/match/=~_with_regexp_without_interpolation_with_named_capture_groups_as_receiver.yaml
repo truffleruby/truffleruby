@@ -101,9 +101,6 @@ ast: |
                               children:
                                   getIndexNode =
                                       MatchDataNodesFactory$GetIndexNodeGen
-                                          children:
-                                              getValuesNode =
-                                                  MatchDataNodesFactory$ValuesNodeGen
                                   readMatchNode =
                                       ReadLocalVariableNode
                                           attributes:

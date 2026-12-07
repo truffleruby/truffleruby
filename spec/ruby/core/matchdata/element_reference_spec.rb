@@ -35,12 +35,16 @@ describe "MatchData#[]" do
     /(.)(.)(\d+)(\d)/.match("THX1138.")[3, -30].should == nil
   end
 
-  it "calls #to_int to convert the start and the length" do
+  it "calls #to_int to convert the start" do
     start = mock('start')
     start.should_receive(:to_int).and_return(1)
+    /(.)(.)(\d+)(\d)/.match("THX1138.")[start, 2].should == %w|H X|
+  end
+
+  it "calls #to_int to convert the length" do
     length = mock('length')
     length.should_receive(:to_int).and_return(2)
-    /(.)(.)(\d+)(\d)/.match("THX1138.")[start, length].should == %w|H X|
+    /(.)(.)(\d+)(\d)/.match("THX1138.")[1, length].should == %w|H X|
   end
 
   it "supports ranges [start..end]" do
