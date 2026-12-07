@@ -1544,7 +1544,7 @@ public abstract class IntegerNodes {
     @CoreMethod(names = { "to_s", "inspect" }, optional = 1, lowerFixnum = 1)
     public abstract static class ToSNode extends CoreMethodArrayArgumentsNode {
 
-        protected abstract RubyString executeToS(Object n, Object base);
+        protected abstract RubyString execute(Object n, int base);
 
         @Specialization
         RubyString defaultBase10(long n, NotProvided base,
@@ -1594,10 +1594,10 @@ public abstract class IntegerNodes {
                     Encodings.US_ASCII); // CR_7BIT
         }
 
-        @Specialization(guards = { "wasProvided(base)", "!isInteger(base)" })
+        @Fallback
         RubyString toS(Object n, Object base,
                 @Cached ToIntNode toIntNode) {
-            return executeToS(n, toIntNode.execute(base));
+            return execute(n, toIntNode.execute(base));
         }
     }
 
