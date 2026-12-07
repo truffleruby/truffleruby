@@ -61,8 +61,8 @@ class Integer < Numeric
   Primitive.always_split self, :**
 
   def [](index, len = undefined)
-    if Primitive.is_a?(index, Range)
-      Truffle::IntegerOperations.bits_reference_range(self, index)
+    if (range = Truffle::RangeOperations.range_values(index))
+      Truffle::IntegerOperations.bits_reference_range(self, range)
     else
       index = Primitive.convert_with_to_int(index)
       if Primitive.undefined?(len)

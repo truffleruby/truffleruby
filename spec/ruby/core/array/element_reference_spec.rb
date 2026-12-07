@@ -901,3 +901,13 @@ describe "Array.[]" do
     end
   end
 end
+
+describe "Array#[] with an object that is not a Range" do
+  it "uses the #begin, #end and #exclude_end? of the object, like a Range" do
+    range = mock("range-like")
+    range.should_receive(:begin).and_return(1)
+    range.should_receive(:end).and_return(2)
+    range.should_receive(:exclude_end?).and_return(false)
+    [1, 2, 3, 4][range].should == [2, 3]
+  end
+end

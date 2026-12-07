@@ -142,3 +142,13 @@ describe "Kernel.caller" do
     Kernel.public_methods(false).should.include?(:caller)
   end
 end
+
+describe "Kernel#caller with an object that is not a Range" do
+  it "uses the #begin, #end and #exclude_end? of the object, like a Range" do
+    range = mock("range-like")
+    range.should_receive(:begin).and_return(0)
+    range.should_receive(:end).and_return(0)
+    range.should_receive(:exclude_end?).and_return(false)
+    caller(range).size.should == 1
+  end
+end
