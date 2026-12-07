@@ -54,10 +54,19 @@ describe "Encoding::Converter#putback" do
     ec.putback.should == ""
   end
 
+  it "puts back all buffered bytes when passed nil" do
+    @ec.putback(nil).should == 'd'
+    @ec.putback.should == ""
+  end
+
   it "calls #to_int to convert the number of bytes to be put back" do
+    ec = Encoding::Converter.new("utf-16le", "iso-8859-1")
+    src = +"\x00\xd8\x61\x00"
+    dst = +""
+    ec.primitive_convert(src, dst).should == :invalid_byte_sequence
     max_bytes = mock('max_bytes')
-    max_bytes.should_receive(:to_int).and_return(0)
-    @ec.putback(max_bytes).should == ""
-    @ec.putback.should == 'd'
+    max_bytes.should_receive(:to_int).and_return(2)
+    ec.putback(max_bytes).should == "a\x00".dup.force_encoding("utf-16le")
+    ec.putback.should == ""
   end
 end

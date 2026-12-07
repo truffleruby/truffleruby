@@ -45,6 +45,8 @@ import org.truffleruby.core.string.EncodingUtils;
 import org.truffleruby.core.string.RubyString;
 import org.truffleruby.core.string.StringUtils;
 import org.truffleruby.core.symbol.RubySymbol;
+import org.truffleruby.language.Nil;
+import org.truffleruby.language.NotProvided;
 import org.truffleruby.language.RubyBaseNodeWithExecute;
 import org.truffleruby.language.RubyNode;
 import org.truffleruby.annotations.Visibility;
@@ -290,14 +292,20 @@ public abstract class EncodingConverterNodes {
             return putback(encodingConverter, putbackable < maxBytes ? putbackable : maxBytes, sourceEncodingNode);
         }
 
-        @Specialization(guards = "!wasProvided(maybeMaxBytes) || isNil(maybeMaxBytes)")
-        RubyString encodingConverterPutback(RubyEncodingConverter encodingConverter, Object maybeMaxBytes,
+        @Specialization
+        RubyString encodingConverterPutback(RubyEncodingConverter encodingConverter, NotProvided maxBytes,
                 @Cached @Shared DispatchNode sourceEncodingNode) {
             // Taken from org.jruby.RubyConverter#putback.
 
             final EConv ec = encodingConverter.econv;
 
             return putback(encodingConverter, ec.putbackable(), sourceEncodingNode);
+        }
+
+        @Specialization
+        RubyString encodingConverterPutback(RubyEncodingConverter encodingConverter, Nil maxBytes,
+                @Cached @Shared DispatchNode sourceEncodingNode) {
+            return encodingConverterPutback(encodingConverter, NotProvided.INSTANCE, sourceEncodingNode);
         }
 
         @Specialization(guards = { "wasProvided(maxBytes)", "!isNil(maxBytes)", "!isInteger(maxBytes)" })
