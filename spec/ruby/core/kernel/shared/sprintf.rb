@@ -884,6 +884,12 @@ describe :kernel_sprintf, shared: true do
         @method.call("%1$*2$s", "abc", -10).should == "abc       "
       end
 
+      it "calls #to_int to convert the width" do
+        width = mock('width')
+        width.should_receive(:to_int).and_return(10)
+        @method.call("%*d", width, 112).should == "       112"
+      end
+
       it "calls #to_int to convert the width specified with $ argument" do
         width = mock('width')
         width.should_receive(:to_int).and_return(10)
@@ -980,6 +986,78 @@ describe :kernel_sprintf, shared: true do
         @method.call("%.2s", "abc").should == "ab"
         @method.call("%.10s", "abc").should == "abc"
         @method.call("%.0s", "abc").should == ""
+      end
+    end
+
+    context "*" do
+      context "integer types" do
+        it "uses the previous argument as the precision when * is specified" do
+          @method.call("%.*b", 6, 10).should == "001010"
+          @method.call("%.*B", 6, 10).should == "001010"
+          @method.call("%.*d", 5, 112).should == "00112"
+          @method.call("%.*i", 5, 112).should == "00112"
+          @method.call("%.*o", 5, 87).should == "00127"
+          @method.call("%.*u", 5, 112).should == "00112"
+          @method.call("%.*x", 5, 196).should == "000c4"
+          @method.call("%.*X", 5, 196).should == "000C4"
+        end
+
+        it "uses the specified argument as the precision when * is followed by a number and $" do
+          @method.call("%1$.*2$b", 10, 6).should == "001010"
+          @method.call("%1$.*2$B", 10, 6).should == "001010"
+          @method.call("%1$.*2$d", 112, 5).should == "00112"
+          @method.call("%1$.*2$i", 112, 5).should == "00112"
+          @method.call("%1$.*2$o", 87, 5).should == "00127"
+          @method.call("%1$.*2$u", 112, 5).should == "00112"
+          @method.call("%1$.*2$x", 196, 5).should == "000c4"
+          @method.call("%1$.*2$X", 196, 5).should == "000C4"
+        end
+      end
+
+      context "float types" do
+        it "uses the previous argument as the precision when * is specified" do
+          @method.call("%.*e", 10, 109.52).should == "1.0952000000e+02"
+          @method.call("%.*E", 10, 109.52).should == "1.0952000000E+02"
+          @method.call("%.*f", 10, 10.952).should == "10.9520000000"
+          @method.call("%.*g", 3, 12.1234).should == "12.1"
+          @method.call("%.*G", 3, 12.1234).should == "12.1"
+          @method.call("%.*a", 10, 196).should == "0x1.8800000000p+7"
+          @method.call("%.*A", 10, 196).should == "0X1.8800000000P+7"
+        end
+
+        it "uses the specified argument as the precision when * is followed by a number and $" do
+          @method.call("%1$.*2$e", 109.52, 10).should == "1.0952000000e+02"
+          @method.call("%1$.*2$E", 109.52, 10).should == "1.0952000000E+02"
+          @method.call("%1$.*2$f", 10.952, 10).should == "10.9520000000"
+          @method.call("%1$.*2$g", 12.1234, 3).should == "12.1"
+          @method.call("%1$.*2$G", 12.1234, 3).should == "12.1"
+          @method.call("%1$.*2$a", 196, 10).should == "0x1.8800000000p+7"
+          @method.call("%1$.*2$A", 196, 10).should == "0X1.8800000000P+7"
+        end
+      end
+
+      context "string formats" do
+        it "uses the previous argument as the precision when * is specified" do
+          @method.call("%.*p", 2, [1]).should == "[1"
+          @method.call("%.*s", 2, "abc").should == "ab"
+        end
+
+        it "uses the specified argument as the precision when * is followed by a number and $" do
+          @method.call("%1$.*2$p", [1], 2).should == "[1"
+          @method.call("%1$.*2$s", "abc", 2).should == "ab"
+        end
+      end
+
+      it "calls #to_int to convert the precision specified with *" do
+        precision = mock('precision')
+        precision.should_receive(:to_int).and_return(5)
+        @method.call("%.*d", precision, 112).should == "00112"
+      end
+
+      it "calls #to_int to convert the precision specified with *N$" do
+        precision = mock('precision')
+        precision.should_receive(:to_int).and_return(5)
+        @method.call("%1$.*2$d", 112, precision).should == "00112"
       end
     end
   end
