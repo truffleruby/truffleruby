@@ -367,7 +367,7 @@ class Complex < Numeric
   end
 
   def fdiv(other)
-    raise TypeError, "#{Primitive.class(other)} can't be coerced into Complex" unless Primitive.is_a?(other, Numeric)
+    return redo_coerced(:fdiv, other) unless Primitive.is_a?(other, Numeric)
 
     # FIXME
     if Primitive.is_a?(other, Complex)
@@ -387,7 +387,9 @@ class Complex < Numeric
   end
 
   def <=>(other)
-    if imag == 0 && Primitive.is_a?(other, Numeric)
+    return redo_compare_no_error(other) unless Primitive.is_a?(other, Numeric)
+
+    if imag == 0
       if Primitive.is_a?(other, Complex) && other.imag == 0
         real <=> other.real
       elsif other.real?

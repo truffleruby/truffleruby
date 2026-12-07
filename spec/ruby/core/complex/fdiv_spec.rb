@@ -19,6 +19,17 @@ describe "Complex#fdiv" do
     -> { Complex(20).fdiv('s') }.should.raise(TypeError)
   end
 
+  it "calls #coerce on a non-Numeric argument and #fdiv on the result" do
+    x = mock("x")
+    y = mock("y")
+    result = mock("result")
+
+    y.should_receive(:coerce).with(Complex(20)).and_return([x, y])
+    x.should_receive(:fdiv).with(y).and_return(result)
+
+    Complex(20).fdiv(y).should == result
+  end
+
   it "returns Float parts" do
     Complex(11, 22).fdiv(3).should.eql?(Complex(11.fdiv(3), 22.fdiv(3)))
     Complex(10, 20).fdiv(2).should.eql?(Complex(5.0, 10.0))

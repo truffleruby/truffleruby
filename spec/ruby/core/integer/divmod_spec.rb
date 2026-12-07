@@ -25,6 +25,17 @@ describe "Integer#divmod" do
       -> { -10.divmod(0.0) }.should.raise(ZeroDivisionError)
     end
 
+    it "calls #coerce and #divmod if argument responds to #coerce" do
+      x = mock("x")
+      y = mock("y")
+      result = mock("result")
+
+      y.should_receive(:coerce).and_return([x, y])
+      x.should_receive(:divmod).with(y).and_return(result)
+
+      13.divmod(y).should == result
+    end
+
     it "raises a TypeError when given a non-Integer" do
       -> {
         (obj = mock('10')).should_receive(:to_int).any_number_of_times.and_return(10)
@@ -106,6 +117,17 @@ describe "Integer#divmod" do
     it "raises a ZeroDivisionError when the given argument is 0 and a Float" do
       -> { @bignum.divmod(0.0) }.should.raise(ZeroDivisionError)
       -> { (-@bignum).divmod(0.0) }.should.raise(ZeroDivisionError)
+    end
+
+    it "calls #coerce and #divmod if argument responds to #coerce" do
+      x = mock("x")
+      y = mock("y")
+      result = mock("result")
+
+      y.should_receive(:coerce).and_return([x, y])
+      x.should_receive(:divmod).with(y).and_return(result)
+
+      @bignum.divmod(y).should == result
     end
 
     it "raises a TypeError when the given argument is not an Integer" do
