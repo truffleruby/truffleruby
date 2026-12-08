@@ -102,5 +102,15 @@ describe "Process.wait" do
       Process.wait(-1, 0).should == pid
       -> { Process.kill(0, pid) }.should.raise(Errno::ESRCH)
     end
+
+    it "treats nil flags as 0" do
+      -> { Process.wait(-1, nil) }.should.raise(Errno::ECHILD)
+    end
+
+    it "calls #to_int to convert the flags" do
+      flags = mock('flags')
+      flags.should_receive(:to_int).and_return(Process::WNOHANG)
+      -> { Process.wait(-1, flags) }.should.raise(Errno::ECHILD)
+    end
   end
 end
