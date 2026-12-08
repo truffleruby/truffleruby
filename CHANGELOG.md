@@ -6,6 +6,10 @@ New features:
 Bug fixes:
 
 * Fix `dead handle` internal error when the argument passed to `rb_thread_create()`, `rb_proc_new()` or `rb_fiber_new()` is a `VALUE` not referenced elsewhere (#4645, @eregon).
+
+Compatibility:
+
+* Fix `Time.utc`, `Time.local`, `Time#round`, `#floor`, `#ceil` and `#iso8601` to convert their Integer arguments with `#to_int` (#4607, @taxor03).
 * Fix `String#getbyte`, `Integer#to_s`, `Random#bytes` and `Random.bytes` to convert their Integer argument with `#to_int` instead of raising an internal `TypeError` (#4605, @taxor03).
 * Fix `Array.new` and `Array#initialize` with a block to convert the size with `#to_int` and an Array-like argument with `#to_ary` (#4605, @taxor03).
 * Fix `IO.sysopen`, `File.open` and `File.new` to convert the permission with `#to_int` (#4605, @taxor03).
@@ -14,10 +18,6 @@ Bug fixes:
 * Fix `MatchData#[start, length]` to convert both arguments with `#to_int` and to not raise `NoMemoryError` for a very large length (#4605, @taxor03).
 * Fix `format` to convert a width or precision given as `*N$` with `#to_int` (#4605, @taxor03).
 * Fix `Encoding::Converter#putback` to convert the maximum with `#to_int` and accept `nil`, and `Encoding::Converter#replacement=` to convert the replacement with `#to_str` and return its argument (#4605, @taxor03).
-
-Compatibility:
-
-* Fix `Time.utc`, `Time.local`, `Time#round`, `#floor`, `#ceil` and `#iso8601` to convert their Integer arguments with `#to_int` (#4607, @taxor03).
 
 Performance:
 
