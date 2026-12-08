@@ -68,6 +68,7 @@ import static org.truffleruby.core.string.TStringConstants.EMPTY_BINARY;
 import com.oracle.truffle.api.dsl.Bind;
 import com.oracle.truffle.api.dsl.Cached.Exclusive;
 import com.oracle.truffle.api.dsl.Cached.Shared;
+import com.oracle.truffle.api.dsl.Fallback;
 import com.oracle.truffle.api.dsl.GenerateCached;
 import com.oracle.truffle.api.dsl.GenerateInline;
 import com.oracle.truffle.api.dsl.GenerateUncached;
@@ -1071,9 +1072,11 @@ public abstract class StringNodes {
 
         @Child private TruffleString.ReadByteNode readByteNode = TruffleString.ReadByteNode.create();
 
+        protected abstract Object execute(Object string, int index);
+
         @Specialization
         Object getByte(Object string, int index,
-                @Cached InlinedConditionProfile indexOutOfBoundsProfile,
+                @Cached @Exclusive InlinedConditionProfile indexOutOfBoundsProfile,
                 @Cached RubyStringLibrary libString,
                 @Cached StringHelperNodes.NormalizeIndexNode normalizeIndexNode) {
             var tstring = libString.getTString(this, string);
@@ -1087,6 +1090,18 @@ public abstract class StringNodes {
             }
 
             return readByteNode.execute(tstring, normalizedIndex, encoding);
+        }
+
+        @Fallback
+        Object getByte(Object string, Object index,
+                @Cached ToLongNode toLongNode,
+                @Cached @Exclusive InlinedConditionProfile fitsInIntProfile) {
+            // Like rb_str_getbyte() in CRuby, which uses NUM2LONG() and returns nil for an index out of bounds
+            long indexLong = toLongNode.execute(this, index);
+            int indexInt = (int) indexLong;
+            return fitsInIntProfile.profile(this, indexInt != indexLong)
+                    ? nil
+                    : execute(string, indexInt);
         }
 
     }

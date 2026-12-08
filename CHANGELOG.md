@@ -10,6 +10,14 @@ Bug fixes:
 Compatibility:
 
 * Fix `Time.utc`, `Time.local`, `Time#round`, `#floor`, `#ceil` and `#iso8601` to convert their Integer arguments with `#to_int` (#4607, @taxor03).
+* Fix `String#getbyte`, `Integer#to_s`, `Random#bytes` and `Random.bytes` to convert their Integer argument with `#to_int` instead of raising an internal `TypeError` (#4605, @taxor03).
+* Fix `Array.new` and `Array#initialize` with a block to convert the size with `#to_int` and an Array-like argument with `#to_ary` (#4605, @taxor03).
+* Fix `IO.sysopen`, `File.open` and `File.new` to convert the permission with `#to_int` (#4605, @taxor03).
+* Fix `IO#seek`, `IO#sysseek` and `ARGF.seek` to convert the whence with `#to_int`, and `Dir#seek` and `Dir#pos=` to convert the position with `#to_int` (#4605, @taxor03).
+* Fix `Process.clock_gettime` and `Process.clock_getres` to convert an Integer clock id with `#to_int`, and `Process.wait`, `Process.wait2` and `Process::Status.wait` to convert the flags with `#to_int` (#4605, @taxor03).
+* Fix `MatchData#[start, length]` to convert both arguments with `#to_int` and to not raise `NoMemoryError` for a very large length (#4605, @taxor03).
+* Fix `format` to convert a width or precision given as `*N$` with `#to_int` (#4605, @taxor03).
+* Fix `Encoding::Converter#putback` to convert the maximum with `#to_int` and accept `nil`, and `Encoding::Converter#replacement=` to convert the replacement with `#to_str` and return its argument (#4605, @taxor03).
 
 Performance:
 

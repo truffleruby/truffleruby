@@ -98,5 +98,15 @@ describe "Process::Status.wait" do
       Process::Status.wait(-1, 0).pid.should == pid
       -> { Process.kill(0, pid) }.should.raise(Errno::ESRCH)
     end
+
+    it "raises a TypeError when flags is nil" do
+      -> { Process::Status.wait(-1, nil) }.should.raise(TypeError)
+    end
+
+    it "calls #to_int to convert the flags" do
+      flags = mock('flags')
+      flags.should_receive(:to_int).and_return(Process::WNOHANG)
+      Process::Status.wait(-1, flags).pid.should == -1
+    end
   end
 end
