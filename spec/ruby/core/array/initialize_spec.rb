@@ -138,6 +138,14 @@ describe "Array#initialize with (size, object=nil)" do
     [].send(:initialize, obj) { |i| i.to_s }.should == ['0', '1', '2']
   end
 
+  it "calls #to_int to convert the size argument to an Integer when both object and a block are given" do
+    obj = mock('3')
+    obj.should_receive(:to_int).and_return(3)
+    suppress_warning do
+      [].send(:initialize, obj, :a) { |i| i.to_s }.should == ['0', '1', '2']
+    end
+  end
+
   it "raises a TypeError if the size argument is not an Integer type" do
     obj = mock('nonnumeric')
     obj.stub!(:to_ary).and_return([1, 2])
