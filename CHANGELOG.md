@@ -18,6 +18,7 @@ Compatibility:
 * Fix `MatchData#[start, length]` to convert both arguments with `#to_int` and to not raise `NoMemoryError` for a very large length (#4605, @taxor03).
 * Fix `format` to convert a width or precision given as `*N$` with `#to_int` (#4605, @taxor03).
 * Fix `Encoding::Converter#putback` to convert the maximum with `#to_int` and accept `nil`, and `Encoding::Converter#replacement=` to convert the replacement with `#to_str` and return its argument (#4605, @taxor03).
+* Fix `StringIO#pos=`, `#lineno=` and the `whence` argument of `#seek` to convert their argument with `#to_int` (#4653, @taxor03).
 
 Performance:
 

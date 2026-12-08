@@ -27,4 +27,13 @@ describe "StringIO#lineno=" do
     @io.lineno.should.eql?(4)
     @io.pos.should.eql?(5)
   end
+
+  it "converts the passed Object to an Integer using #to_int" do
+    obj = mock("to_int")
+    obj.should_receive(:to_int).and_return(3)
+    @io.lineno = obj
+    @io.lineno.should.eql?(3)
+    @io.gets
+    @io.lineno.should.eql?(4)
+  end
 end

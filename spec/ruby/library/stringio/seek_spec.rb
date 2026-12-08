@@ -43,6 +43,13 @@ describe "StringIO#seek" do
     -> { @io.seek(0, -2**16) }.should.raise(Errno::EINVAL)
   end
 
+  it "converts the passed whence to an Integer using #to_int" do
+    obj = mock("to_int")
+    obj.should_receive(:to_int).and_return(IO::SEEK_END)
+    @io.seek(-2, obj)
+    @io.pos.should.eql?(@io.string.bytesize - 2)
+  end
+
   it "tries to convert the passed Object to a String using #to_int" do
     obj = mock("to_int")
     obj.should_receive(:to_int).and_return(2)

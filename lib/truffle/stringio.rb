@@ -445,7 +445,7 @@ class StringIO
   end
 
   def lineno=(line)
-    @__data__.lineno = line
+    @__data__.lineno = Primitive.rb_num2long(line)
   end
 
   def pid
@@ -458,6 +458,7 @@ class StringIO
   alias_method :tell, :pos
 
   def pos=(pos)
+    pos = Primitive.rb_num2long(pos)
     raise Errno::EINVAL if pos < 0
     @__data__.pos = pos
   end
@@ -558,6 +559,7 @@ class StringIO
   def seek(to, whence = IO::SEEK_SET)
     raise IOError, 'closed stream' if self.closed?
     to = Primitive.convert_with_to_int to
+    whence = Primitive.rb_num2long(whence) unless Primitive.nil?(whence)
 
     d = @__data__
     TruffleRuby.synchronized(d) do
