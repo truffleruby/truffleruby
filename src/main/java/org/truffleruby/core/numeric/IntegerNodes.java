@@ -1594,8 +1594,8 @@ public abstract class IntegerNodes {
                     Encodings.US_ASCII); // CR_7BIT
         }
 
-        @Fallback
-        RubyString toS(Object n, Object base,
+        @Specialization(guards = { "wasProvided(base)", "!isInteger(base)" })
+        RubyString toSCoerce(Object n, Object base,
                 @Cached ToIntNode toIntNode) {
             return execute(n, toIntNode.execute(base));
         }
