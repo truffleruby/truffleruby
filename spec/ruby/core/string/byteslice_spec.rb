@@ -31,3 +31,13 @@ describe "String#byteslice on non ASCII strings" do
     "ruby".encode("Windows-1251").slice(0).encoding.should == Encoding::Windows_1251
   end
 end
+
+describe "String#byteslice with an object that is not a Range" do
+  it "uses the #begin, #end and #exclude_end? of the object, like a Range" do
+    range = mock("range-like")
+    range.should_receive(:begin).and_return(1)
+    range.should_receive(:end).and_return(2)
+    range.should_receive(:exclude_end?).and_return(false)
+    "abcd".byteslice(range).should == "bc"
+  end
+end

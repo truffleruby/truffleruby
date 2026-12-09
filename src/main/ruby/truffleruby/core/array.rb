@@ -445,10 +445,11 @@ class Array
     if Primitive.undefined?(index) || !index
       left = 0
       right = size
-    elsif Primitive.is_a?(index, Range)
+    elsif (range = Truffle::RangeOperations.range_values(index))
       raise TypeError, 'length invalid with range' unless Primitive.undefined?(length)
 
-      left, length = Primitive.range_normalized_start_length(index, size)
+      index = range
+      left, length = Primitive.range_normalized_start_length(range, size)
       raise RangeError, "#{index.inspect} out of range" if left < 0
       right = left + length
       return self if right <= left # Nothing to modify
@@ -1373,8 +1374,8 @@ class Array
 
     args.each do |elem|
       # Cannot use #[] because of subtly different errors
-      if Primitive.is_a?(elem, Range)
-        start, length = Primitive.range_normalized_start_length(elem, size)
+      if (range = Truffle::RangeOperations.range_values(elem))
+        start, length = Primitive.range_normalized_start_length(range, size)
         finish = start + length - 1
         next if start < 0
         next if finish < start
@@ -1658,8 +1659,7 @@ class Array
     Primitive.check_frozen self
 
     if Primitive.undefined? length
-      if Primitive.is_a?(start, Range)
-        range = start
+      if (range = Truffle::RangeOperations.range_values(start))
         out = self[range]
 
         range_start, range_length = Primitive.range_normalized_start_length(range, size)

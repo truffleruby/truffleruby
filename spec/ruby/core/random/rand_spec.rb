@@ -222,3 +222,13 @@ describe "Random#rand with Range" do
     end.should.raise(ArgumentError)
   end
 end
+
+describe "Random#rand with an object that is not a Range" do
+  it "uses the #begin, #end and #exclude_end? of the object, like a Range" do
+    range = mock("range-like")
+    range.should_receive(:begin).and_return(5)
+    range.should_receive(:end).and_return(5)
+    range.should_receive(:exclude_end?).and_return(false)
+    Random.new(42).rand(range).should == 5
+  end
+end

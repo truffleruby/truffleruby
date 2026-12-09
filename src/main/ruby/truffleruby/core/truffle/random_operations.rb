@@ -36,8 +36,8 @@ module Truffle
           r *= limit_float if limit_float > 0.0
           r
         end
-      elsif Primitive.is_a?(limit, Range)
-        rand_range(randomizer, limit)
+      elsif (range = Truffle::RangeOperations.range_values(limit))
+        rand_range(randomizer, range)
       else
         error == ArgumentError ? invalid_argument(limit) : Primitive.rb_num2long(limit)
       end

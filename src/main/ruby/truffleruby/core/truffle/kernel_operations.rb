@@ -218,8 +218,7 @@ module Truffle
 
     # Will throw an exception if the arguments are invalid, and potentially convert a range to [omit, length] format.
     def self.normalize_backtrace_args(omit, length)
-      if Primitive.is_a?(omit, Range) && Primitive.undefined?(length)
-        range = omit
+      if Primitive.undefined?(length) && (range = Truffle::RangeOperations.range_values(omit))
         if Primitive.nil? range.begin
           omit = 0
         else

@@ -81,8 +81,8 @@ module Comparable
 
   def clamp(min, max = undefined)
     if Primitive.undefined?(max)
-      range = min
-      raise TypeError, "wrong argument type #{Primitive.class(range)} (expected Range)" unless Primitive.is_a?(range, Range)
+      range = Truffle::RangeOperations.range_values(min)
+      raise TypeError, "wrong argument type #{Primitive.class(min)} (expected Range)" if Primitive.nil?(range)
       raise ArgumentError, 'cannot clamp with an exclusive range' if range.exclude_end? && !Primitive.nil?(range.end)
       min, max = range.begin, range.end
     end
