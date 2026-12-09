@@ -114,11 +114,7 @@ class Integer < Numeric
       return divmod
     end
 
-    raise ZeroDivisionError if b == 0
-    [
-      (self / b).floor,
-      self - b * (self / b).floor
-    ]
+    redo_coerced :divmod, b
   end
 
   def fdiv(n)
