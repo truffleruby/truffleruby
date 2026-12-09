@@ -19,6 +19,11 @@ Compatibility:
 * Fix `format` to convert a width or precision given as `*N$` with `#to_int` (#4605, @taxor03).
 * Fix `Encoding::Converter#putback` to convert the maximum with `#to_int` and accept `nil`, and `Encoding::Converter#replacement=` to convert the replacement with `#to_str` and return its argument (#4605, @taxor03).
 * Fix `StringIO#pos=`, `#lineno=` and the `whence` argument of `#seek` to convert their argument with `#to_int` (#4653, @taxor03).
+* Fix `Socket.new`, `Socket.pair`, `UDPSocket.new`, `Socket.getaddrinfo`, `Addrinfo.getaddrinfo`, `Socket::Option.new`, `Socket::AncillaryData.new` and `Socket::AncillaryData#cmsg_is?` to convert a family, socket type, protocol, level or option type with `#to_str` or `#to_int` (#4606, @taxor03).
+* Fix `Socket.sockaddr_un`, `Addrinfo.unix`, `Socket.unpack_sockaddr_in`, `Socket.unpack_sockaddr_un`, `Socket#bind`, `Socket.gethostbyaddr`, `Socket.getservbyname`, `IPSocket.getaddress`, `Socket::Option.new` and `BasicSocket#setsockopt` to convert a sockaddr, path, host or service name, or data with `#to_str` (#4606, @taxor03).
+* Fix `Socket.getnameinfo` and `Addrinfo.new` to accept a sockaddr that converts with `#to_str` or `#to_ary`, and `Socket.getnameinfo` to convert its flags with `#to_int` (#4606, @taxor03).
+* Fix `BasicSocket#recv`, `BasicSocket#recv_nonblock` and `UNIXSocket#recvfrom` to convert the length and flags with `#to_int` (#4606, @taxor03).
+* Fix `Socket.getservbyport` to convert the port with `#to_int`, and `Socket::Option.linger` to convert the on/off value with `#to_int` (#4606, @taxor03).
 
 Performance:
 
