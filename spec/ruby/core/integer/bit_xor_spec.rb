@@ -39,6 +39,16 @@ describe "Integer#^" do
       (6 ^ obj).should.equal?(result)
     end
 
+    it "raises a NameError when #coerce returns [self, argument] recursively" do
+      obj = mock("obj")
+      obj.should_receive(:coerce).with(6).exactly(2).times.and_return([6, obj])
+
+      -> { 6 ^ obj }.should.raise(NameError) { |e|
+        e.name.should == :^
+        e.message.should == "6^#{obj}"
+      }
+    end
+
     it "raises a TypeError when passed a Float" do
       -> { (3 ^ 3.4) }.should.raise(TypeError)
     end
@@ -90,6 +100,16 @@ describe "Integer#^" do
       a.should_receive(:^).with(b).and_return(result)
 
       (@bignum ^ obj).should.equal?(result)
+    end
+
+    it "raises a NameError when #coerce returns [self, argument] recursively" do
+      obj = mock("obj")
+      obj.should_receive(:coerce).with(@bignum).exactly(2).times.and_return([@bignum, obj])
+
+      -> { @bignum ^ obj }.should.raise(NameError) { |e|
+        e.name.should == :^
+        e.message.should == "#{@bignum}^#{obj}"
+      }
     end
 
     it "raises a TypeError when passed a Float" do

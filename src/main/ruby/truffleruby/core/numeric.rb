@@ -247,13 +247,17 @@ class Numeric
   def redo_bit_coerced(meth, right)
     b, a = math_coerce(right)
 
-    result = Truffle::Type.check_funcall(a, meth, [b])
-    if Primitive.undefined?(result)
-      right = Truffle::Interop.unbox_if_needed(right)
-      math_coerce_error(right, :coerce_error)
+    recursive = Truffle::ThreadOperations.detect_pair_recursion(b, a) do
+      result = Truffle::Type.check_funcall(a, meth, [b])
+      if Primitive.undefined?(result)
+        right = Truffle::Interop.unbox_if_needed(right)
+        math_coerce_error(right, :coerce_error)
+      end
+
+      return result
     end
 
-    result
+    raise NameError.new("#{a}#{meth}#{b}", meth) if recursive
   end
   private :redo_bit_coerced
 
