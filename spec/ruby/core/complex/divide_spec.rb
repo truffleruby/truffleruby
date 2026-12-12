@@ -41,8 +41,7 @@ describe "Complex#/" do
 
   describe "with Bignum" do
     it "divides both parts of the Complex number" do
-      (Complex(20, 40) / 2).should == Complex(10, 20)
-      (Complex(15, 16) / 2.0).should be_close(Complex(7.5, 8), TOLERANCE)
+      (Complex(20, 40) / bignum_value).should == Complex(Rational(20, bignum_value), Rational(40, bignum_value))
     end
   end
 
@@ -61,12 +60,17 @@ describe "Complex#/" do
   end
 
   describe "with Object" do
-    it "tries to coerce self into other" do
+    it "tries to coerce self into other and calls #quo" do
       value = Complex(3, 9)
+      a = mock("a")
+      b = mock("b")
+      result = mock("result")
 
       obj = mock("Object")
-      obj.should_receive(:coerce).with(value).and_return([4, 2])
-      (value / obj).should == 2
+      obj.should_receive(:coerce).with(value).and_return([a, b])
+      a.should_receive(:quo).with(b).and_return(result)
+
+      (value / obj).should.equal?(result)
     end
   end
 

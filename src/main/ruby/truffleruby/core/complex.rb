@@ -367,13 +367,13 @@ class Complex < Numeric
   end
 
   def fdiv(other)
-    return redo_coerced(:fdiv, other) unless Primitive.is_a?(other, Numeric)
-
     # FIXME
     if Primitive.is_a?(other, Complex)
       (self * other.conjugate).fdiv(other.abs2)
-    else
+    elsif Primitive.is_a?(other, Numeric) && other.real?
       Complex(real.fdiv(other), imag.fdiv(other))
+    else
+      redo_coerced(:fdiv, other)
     end
   end
 
