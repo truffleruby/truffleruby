@@ -388,13 +388,14 @@ class Complex < Numeric
 
   def <=>(other)
     return redo_compare_no_error(other) unless Primitive.is_a?(other, Numeric)
+    return nil unless imag == 0
 
-    if imag == 0
-      if Primitive.is_a?(other, Complex) && other.imag == 0
-        real <=> other.real
-      elsif other.real?
-        real <=> other
-      end
+    if Primitive.is_a?(other, Complex)
+      real <=> other.real if other.imag == 0
+    elsif other.real?
+      real <=> other
+    else
+      real.__send__(:redo_compare_no_error, other)
     end
   end
 
