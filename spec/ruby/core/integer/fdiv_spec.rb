@@ -93,8 +93,30 @@ describe "Integer#fdiv" do
     -> { 1.fdiv(6,0.2) }.should.raise(ArgumentError)
   end
 
-  it "follows the coercion protocol" do
-    (obj = mock('10')).should_receive(:coerce).with(1).and_return([1, 10])
-    1.fdiv(obj).should == 0.1
+  context "fixnum" do
+    it "calls #coerce and #fdiv if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+
+      obj.should_receive(:coerce).with(1).and_return([a, b])
+      a.should_receive(:fdiv).with(b).and_return(0.1)
+
+      1.fdiv(obj).should == 0.1
+    end
+  end
+
+  context "bignum" do
+    it "calls #coerce and #fdiv if argument responds to #coerce" do
+      bignum = bignum_value
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+
+      obj.should_receive(:coerce).with(bignum).and_return([a, b])
+      a.should_receive(:fdiv).with(b).and_return(0.1)
+
+      bignum.fdiv(obj).should == 0.1
+    end
   end
 end

@@ -13,6 +13,29 @@ describe "Integer#-" do
       (2_560_496 - bignum_value).should == -18446744073706991120
     end
 
+    it "calls #coerce and #- if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(5).and_return([a, b])
+      a.should_receive(:-).with(b).and_return(result)
+
+      (5 - obj).should.equal?(result)
+    end
+
+    it "calls #coerce and #- even if #coerce is private" do
+      obj = Object.new
+      class << obj
+        private def coerce(n)
+          [n, 2]
+        end
+      end
+
+      (6 - obj).should == 4
+    end
+
     it "raises a TypeError when given a non-Integer" do
       -> {
         (obj = mock('10')).should_receive(:to_int).any_number_of_times.and_return(10)
@@ -34,27 +57,33 @@ describe "Integer#-" do
       (@bignum - bignum_value(42)).should == 272
     end
 
+    it "calls #coerce and #- if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:-).with(b).and_return(result)
+
+      (@bignum - obj).should.equal?(result)
+    end
+
+    it "calls #coerce and #- even if #coerce is private" do
+      obj = Object.new
+      class << obj
+        private def coerce(n)
+          [n, 2]
+        end
+      end
+
+      (@bignum - obj).should == @bignum - 2
+    end
+
     it "raises a TypeError when given a non-Integer" do
       -> { @bignum - mock('10') }.should.raise(TypeError)
       -> { @bignum - "10" }.should.raise(TypeError)
       -> { @bignum - :symbol }.should.raise(TypeError)
     end
-  end
-
-  it "coerces the RHS and calls #coerce" do
-    obj = mock("integer plus")
-    obj.should_receive(:coerce).with(5).and_return([5, 10])
-    (5 - obj).should == -5
-  end
-
-  it "coerces the RHS and calls #coerce even if it's private" do
-    obj = Object.new
-    class << obj
-      private def coerce(n)
-        [n, 10]
-      end
-    end
-
-    (5 - obj).should == -5
   end
 end
