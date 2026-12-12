@@ -17,6 +17,17 @@ describe "Integer#<=" do
       (5 <= 4.999).should == false
     end
 
+    it "calls #coerce and #<= if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+
+      obj.should_receive(:coerce).with(5).and_return([a, b])
+      a.should_receive(:<=).with(b).and_return(true)
+
+      (5 <= obj).should == true
+    end
+
     it "raises an ArgumentError when given a non-Integer" do
       -> { 5 <= "4"       }.should.raise(ArgumentError)
       -> { 5 <= mock('x') }.should.raise(ArgumentError)
@@ -45,14 +56,20 @@ describe "Integer#<=" do
       (@bignum <= (@bignum + 9999.0)).should == true
     end
 
+    it "calls #coerce and #<= if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:<=).with(b).and_return(true)
+
+      (@bignum <= obj).should == true
+    end
+
     it "raises an ArgumentError when given a non-Integer" do
       -> { @bignum <= "4" }.should.raise(ArgumentError)
       -> { @bignum <= mock('str') }.should.raise(ArgumentError)
-    end
-
-    it "dispatches the correct operator after coercion" do
-      (bignum_value <= IntegerSpecs::CoercibleNumeric.new(bignum_value * 2)).should == true
-      (bignum_value <= IntegerSpecs::CoercibleNumeric.new(1)).should == false
     end
   end
 end

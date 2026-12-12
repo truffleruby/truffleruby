@@ -20,6 +20,17 @@ describe "Integer#<=>" do
       (51 <=> 50.5).should == 1
     end
 
+    it "calls #coerce and #<=> if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+
+      obj.should_receive(:coerce).with(3).and_return([a, b])
+      a.should_receive(:<=>).with(b).and_return(1)
+
+      (3 <=> obj).should == 1
+    end
+
     it "returns nil when the given argument is not an Integer" do
       (3 <=> mock('x')).should == nil
       (3 <=> 'test').should == nil
@@ -119,9 +130,14 @@ describe "Integer#<=>" do
         @num = mock("value for Integer#<=>")
       end
 
-      it "calls #coerce on other" do
-        @num.should_receive(:coerce).with(@big).and_return([@big.to_f, 2.5])
-        @big <=> @num
+      it "calls #coerce and #<=> if argument responds to #coerce" do
+        a = mock("a")
+        b = mock("b")
+
+        @num.should_receive(:coerce).with(@big).and_return([a, b])
+        a.should_receive(:<=>).with(b).and_return(1)
+
+        (@big <=> @num).should == 1
       end
 
       it "lets the exception go through if #coerce raises an exception" do
@@ -139,21 +155,6 @@ describe "Integer#<=>" do
       it "returns nil if #coerce does not return an Array" do
         @num.should_receive(:coerce).with(@big).and_return(nil)
         (@big <=> @num).should == nil
-      end
-
-      it "returns -1 if the coerced value is larger" do
-        @num.should_receive(:coerce).with(@big).and_return([@big, bignum_value(10)])
-        (@big <=> @num).should == -1
-      end
-
-      it "returns 0 if the coerced value is equal" do
-        @num.should_receive(:coerce).with(@big).and_return([@big, bignum_value])
-        (@big <=> @num).should == 0
-      end
-
-      it "returns 1 if the coerced value is smaller" do
-        @num.should_receive(:coerce).with(@big).and_return([@big, 22])
-        (@big <=> @num).should == 1
       end
     end
 

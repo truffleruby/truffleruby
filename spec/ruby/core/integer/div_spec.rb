@@ -26,14 +26,15 @@ describe "Integer#div" do
     end
 
     it "calls #coerce and #div if argument responds to #coerce" do
-      x = mock("x")
-      y = mock("y")
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
       result = mock("result")
 
-      y.should_receive(:coerce).and_return([x, y])
-      x.should_receive(:div).with(y).and_return(result)
+      obj.should_receive(:coerce).with(10).and_return([a, b])
+      a.should_receive(:div).with(b).and_return(result)
 
-      10.div(y).should == result
+      10.div(obj).should.equal?(result)
     end
 
     it "coerces self and the given argument to Floats and returns self divided by other as Integer" do
@@ -97,14 +98,15 @@ describe "Integer#div" do
     end
 
     it "calls #coerce and #div if argument responds to #coerce" do
-      x = mock("x")
-      y = mock("y")
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
       result = mock("result")
 
-      y.should_receive(:coerce).and_return([x, y])
-      x.should_receive(:div).with(y).and_return(result)
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:div).with(b).and_return(result)
 
-      @bignum.div(y).should == result
+      @bignum.div(obj).should.equal?(result)
     end
 
     it "means (x / y).floor" do

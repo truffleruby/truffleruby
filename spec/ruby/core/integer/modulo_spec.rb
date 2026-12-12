@@ -54,6 +54,18 @@ describe "Integer#%" do
       -> { -10 % 0.0 }.should.raise(ZeroDivisionError)
     end
 
+    it "calls #coerce and #% if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(13).and_return([a, b])
+      a.should_receive(:%).with(b).and_return(result)
+
+      (13 % obj).should.equal?(result)
+    end
+
     it "raises a TypeError when given a non-Integer" do
       -> {
         (obj = mock('10')).should_receive(:to_int).any_number_of_times.and_return(10)
@@ -117,6 +129,18 @@ describe "Integer#%" do
     it "raises a ZeroDivisionError when the given argument is 0 and a Float" do
       -> { @bignum % 0.0 }.should.raise(ZeroDivisionError)
       -> { -@bignum % 0.0 }.should.raise(ZeroDivisionError)
+    end
+
+    it "calls #coerce and #% if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:%).with(b).and_return(result)
+
+      (@bignum % obj).should.equal?(result)
     end
 
     it "raises a TypeError when given a non-Integer" do

@@ -14,6 +14,18 @@ describe "Integer#*" do
       (6712 * 0.25).should == 1678.0
     end
 
+    it "calls #coerce and #* if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(6).and_return([a, b])
+      a.should_receive(:*).with(b).and_return(result)
+
+      (6 * obj).should.equal?(result)
+    end
+
     it "raises a TypeError when given a non-Integer" do
       -> {
         (obj = mock('10')).should_receive(:to_int).any_number_of_times.and_return(10)
@@ -34,6 +46,18 @@ describe "Integer#*" do
       (@bignum * (1/bignum_value(0xffff).to_f)).should be_close(1.0, TOLERANCE)
       (@bignum * 10).should == 184467440737095523880
       (@bignum * (@bignum - 40)).should == 340282366920938491207277694290934407024
+    end
+
+    it "calls #coerce and #* if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:*).with(b).and_return(result)
+
+      (@bignum * obj).should.equal?(result)
     end
 
     it "raises a TypeError when given a non-Integer" do

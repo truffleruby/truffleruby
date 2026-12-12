@@ -28,10 +28,16 @@ describe "Integer#&" do
       (-1 & 2**64).should == 18446744073709551616
     end
 
-    it "coerces the rhs and calls #coerce" do
-      obj = mock("fixnum bit and")
-      obj.should_receive(:coerce).with(6).and_return([6, 3])
-      (6 & obj).should == 2
+    it "calls #coerce and #& if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(6).and_return([a, b])
+      a.should_receive(:&).with(b).and_return(result)
+
+      (6 & obj).should.equal?(result)
     end
 
     it "raises a TypeError when passed a Float" do
@@ -81,6 +87,18 @@ describe "Integer#&" do
 
       val = - ((1 << 126) - 1)
       (val & val).should == val
+    end
+
+    it "calls #coerce and #& if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:&).with(b).and_return(result)
+
+      (@bignum & obj).should.equal?(result)
     end
 
     it "raises a TypeError when passed a Float" do

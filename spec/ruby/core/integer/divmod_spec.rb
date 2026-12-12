@@ -26,14 +26,15 @@ describe "Integer#divmod" do
     end
 
     it "calls #coerce and #divmod if argument responds to #coerce" do
-      x = mock("x")
-      y = mock("y")
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
       result = mock("result")
 
-      y.should_receive(:coerce).and_return([x, y])
-      x.should_receive(:divmod).with(y).and_return(result)
+      obj.should_receive(:coerce).with(13).and_return([a, b])
+      a.should_receive(:divmod).with(b).and_return(result)
 
-      13.divmod(y).should == result
+      13.divmod(obj).should.equal?(result)
     end
 
     it "raises a TypeError when given a non-Integer" do
@@ -120,14 +121,15 @@ describe "Integer#divmod" do
     end
 
     it "calls #coerce and #divmod if argument responds to #coerce" do
-      x = mock("x")
-      y = mock("y")
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
       result = mock("result")
 
-      y.should_receive(:coerce).and_return([x, y])
-      x.should_receive(:divmod).with(y).and_return(result)
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:divmod).with(b).and_return(result)
 
-      @bignum.divmod(y).should == result
+      @bignum.divmod(obj).should.equal?(result)
     end
 
     it "raises a TypeError when the given argument is not an Integer" do

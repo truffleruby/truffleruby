@@ -45,6 +45,29 @@ describe "Integer#/" do
       (1 / bignum_value).should == 0
     end
 
+    it "calls #coerce and #/ if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(6).and_return([a, b])
+      a.should_receive(:/).with(b).and_return(result)
+
+      (6 / obj).should.equal?(result)
+    end
+
+    it "calls #coerce and #/ even if #coerce is private" do
+      obj = Object.new
+      class << obj
+        private def coerce(n)
+          [n, 3]
+        end
+      end
+
+      (6 / obj).should == 2
+    end
+
     it "raises a TypeError when given a non-Integer" do
       -> { 13 / mock('10') }.should.raise(TypeError)
       -> { 13 / "10"       }.should.raise(TypeError)
@@ -107,27 +130,33 @@ describe "Integer#/" do
       -> { @bignum / 0 }.should.raise(ZeroDivisionError)
     end
 
+    it "calls #coerce and #/ if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:/).with(b).and_return(result)
+
+      (@bignum / obj).should.equal?(result)
+    end
+
+    it "calls #coerce and #/ even if #coerce is private" do
+      obj = Object.new
+      class << obj
+        private def coerce(n)
+          [n, 3]
+        end
+      end
+
+      (@bignum / obj).should == @bignum / 3
+    end
+
     it "raises a TypeError when given a non-numeric" do
       -> { @bignum / mock('10') }.should.raise(TypeError)
       -> { @bignum / "2" }.should.raise(TypeError)
       -> { @bignum / :symbol }.should.raise(TypeError)
     end
-  end
-
-  it "coerces the RHS and calls #coerce" do
-    obj = mock("integer plus")
-    obj.should_receive(:coerce).with(6).and_return([6, 3])
-    (6 / obj).should == 2
-  end
-
-  it "coerces the RHS and calls #coerce even if it's private" do
-    obj = Object.new
-    class << obj
-      private def coerce(n)
-        [n, 3]
-      end
-    end
-
-    (6 / obj).should == 2
   end
 end

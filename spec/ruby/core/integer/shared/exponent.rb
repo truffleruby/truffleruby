@@ -116,19 +116,22 @@ describe :integer_exponent, shared: true do
       end
     end
 
+    it "calls #coerce and #** if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(13).and_return([a, b])
+      a.should_receive(:**).with(b).and_return(result)
+
+      13.send(@method, obj).should.equal?(result)
+    end
+
     it "raises a TypeError when given a non-numeric power" do
       -> { 13.send(@method, "10") }.should.raise(TypeError)
       -> { 13.send(@method, :symbol) }.should.raise(TypeError)
       -> { 13.send(@method, nil) }.should.raise(TypeError)
-    end
-
-    it "coerces power and calls #**" do
-      num_2 = mock("2")
-      num_13 = mock("13")
-      num_2.should_receive(:coerce).with(13).and_return([num_13, num_2])
-      num_13.should_receive(:**).with(num_2).and_return(169)
-
-      13.send(@method, num_2).should == 169
     end
 
     it "returns Float when power is Float" do
@@ -153,6 +156,18 @@ describe :integer_exponent, shared: true do
     it "returns self raised to other power" do
       (@bignum.send(@method, 4)).should == 115792089237316196603666111261383895964500887398800252671052694326794607293761
       (@bignum.send(@method, 1.3)).should be_close(11109528802438156839288832.0, TOLERANCE)
+    end
+
+    it "calls #coerce and #** if argument responds to #coerce" do
+      a = mock("a")
+      b = mock("b")
+      obj = mock("obj")
+      result = mock("result")
+
+      obj.should_receive(:coerce).with(@bignum).and_return([a, b])
+      a.should_receive(:**).with(b).and_return(result)
+
+      @bignum.send(@method, obj).should.equal?(result)
     end
 
     it "raises a TypeError when given a non-Integer" do
