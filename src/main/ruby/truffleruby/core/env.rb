@@ -210,6 +210,8 @@ class << ENV
       Primitive.warn_block_supersedes_default_value_argument
     end
 
+    key = Primitive.convert_with_to_str(key)
+
     if value = lookup(key)
       return value
     end

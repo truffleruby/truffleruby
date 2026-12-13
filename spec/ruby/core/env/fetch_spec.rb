@@ -27,6 +27,18 @@ describe "ENV.fetch" do
         ENV.fetch('foo')
       }.should.raise(KeyError, 'key not found: "foo"')
     end
+
+    it "yields the key converted with #to_str to the block" do
+      key = mock("foo")
+      key.should_receive(:to_str).and_return("foo")
+      ENV.fetch(key) { |k| k }.should == "foo"
+    end
+
+    it "sets the key converted with #to_str as the KeyError key" do
+      key = mock("foo")
+      key.should_receive(:to_str).and_return("foo")
+      -> { ENV.fetch(key) }.should.raise(KeyError) { |e| e.key.should == "foo" }
+    end
   end
 
   it "provides the given default parameter" do

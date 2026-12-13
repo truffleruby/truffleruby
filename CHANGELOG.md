@@ -20,6 +20,10 @@ Compatibility:
 * Fix `Encoding::Converter#putback` to convert the maximum with `#to_int` and accept `nil`, and `Encoding::Converter#replacement=` to convert the replacement with `#to_str` and return its argument (#4605, @taxor03).
 * Fix `StringIO#pos=`, `#lineno=` and the `whence` argument of `#seek` to convert their argument with `#to_int` (#4653, @taxor03).
 * Fix `Complex#fdiv`, `Complex#<=>` and `Integer#divmod` to coerce an argument that is not a `Numeric` with `#coerce` (#4652, @taxor03).
+* Fix `String#split`, `Marshal.load`, `Module#const_get`, `ENV.fetch` and `Signal.trap` to use the result of `#to_str` for an argument that is not a `String` (#4660, @taxor03).
+* Fix `Exception#to_s` and `#message` to convert a message that is not a `String` with `#to_str` before `#to_s` (#4660, @taxor03).
+* Fix `Regexp.union`, `Dir.glob` and the `open_args:` option of `IO.write` to convert an argument with `#to_ary`, `Regexp.union` with several patterns to convert them with `#to_regexp`, and the `fallback:` option of `String#encode` to convert it with `#to_hash` (#4660, @taxor03).
+* Fix `IO#reopen` with an object that responds to `#to_io` to use the mode of the IO it returns (#4660, @taxor03).
 
 Performance:
 

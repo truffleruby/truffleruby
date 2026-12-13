@@ -121,23 +121,22 @@ class Regexp
       %r/(?!)/
     when 1
       pattern = patterns.first
-      case pattern
-      when Array
-        union(*pattern)
+      array = Truffle::Type.rb_check_convert_type(pattern, Array, :to_ary)
+      return union(*array) unless Primitive.nil?(array)
+
+      converted = Truffle::Type.rb_check_convert_type(pattern, Regexp, :to_regexp)
+      if Primitive.nil? converted
+        Primitive.regexp_compile(Regexp.quote(pattern), 0)
       else
-        converted = Truffle::Type.rb_check_convert_type(pattern, Regexp, :to_regexp)
-        if Primitive.nil? converted
-          Primitive.regexp_compile(Regexp.quote(pattern), 0)
-        else
-          converted
-        end
+        converted
       end
     else
       patterns = patterns.map do |pat|
-        if Primitive.is_a?(pat, Regexp)
-          pat
-        else
+        converted = Truffle::Type.rb_check_convert_type(pat, Regexp, :to_regexp)
+        if Primitive.nil?(converted)
           Primitive.convert_with_to_str(pat)
+        else
+          converted
         end
       end
 

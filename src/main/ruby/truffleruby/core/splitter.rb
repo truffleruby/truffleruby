@@ -65,6 +65,7 @@ module Truffle
         if Primitive.nil?(pattern)
           pattern = ($; || DEFAULT_PATTERN)
         end
+        pattern = Primitive.convert_with_to_str(pattern) unless Primitive.is_a?(pattern, Regexp)
 
         if pattern == DEFAULT_PATTERN
           awk_limit = limit < 0 ? -1 : limit
@@ -75,8 +76,6 @@ module Truffle
         elsif Primitive.is_a?(pattern, Regexp)
           split_type_regexp(string, pattern, limit, callable)
         else
-          pattern = Primitive.convert_with_to_str(pattern)
-
           valid_encoding?(string)
           valid_encoding?(pattern)
 

@@ -1501,8 +1501,8 @@ module Marshal
   end
 
   def self.load(obj, prc = nil, freeze: false)
-    if Primitive.respond_to? obj, :to_str, false
-      data = obj.to_s
+    data = Truffle::Type.rb_check_convert_type(obj, String, :to_str)
+    if !Primitive.nil?(data)
       ms = StringState.new data, nil, prc, freeze
 
       major = ms.consume_byte

@@ -35,6 +35,12 @@ describe "Dir.glob" do
                %w!file_one.ext file_two.ext!
   end
 
+  it "calls #to_ary to convert the pattern to an Array of patterns" do
+    obj = mock("patterns")
+    obj.should_receive(:to_ary).and_return(["file_o*", "file_t*"])
+    Dir.glob(obj).should == %w!file_one.ext file_two.ext!
+  end
+
   it 'returns matching file paths when supplied :base keyword argument' do
     dir = tmp('dir_glob_base')
     file_1 = "#{dir}/lib/bloop.rb"

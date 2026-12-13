@@ -179,6 +179,13 @@ describe "IO.write" do
     IO.write(@filename, 'hi', open_args: ["w", nil, {encoding: Encoding::UTF_32LE}]).should == 8
   end
 
+  it "calls #to_ary to convert the :open_args option" do
+    open_args = mock("open_args")
+    open_args.should_receive(:to_ary).and_return(["w"])
+    IO.write(@filename, 'hi', open_args: open_args).should == 2
+    File.read(@filename).should == "hi"
+  end
+
   it "disregards other options if :open_args is given" do
     IO.write(@filename, 'hi', 2, mode: "r", encoding: Encoding::UTF_32LE, open_args: ["w"]).should == 2
     File.read(@filename).should == "\0\0hi"
