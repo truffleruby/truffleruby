@@ -337,6 +337,14 @@ class Rational < Numeric
       end
     end
 
+    # MRI: a Complex with an exact zero imaginary part is replaced by its real part
+    if Primitive.is_a?(num, Complex) && !Primitive.is_a?(num.imaginary, Float) && num.imaginary == 0
+      num = num.real
+    end
+    if Primitive.is_a?(den, Complex) && !Primitive.is_a?(den.imaginary, Float) && den.imaginary == 0
+      den = den.real
+    end
+
     if Primitive.is_a?(num, Integer) && Primitive.is_a?(den, Integer)
       return reduce(num, den)
     end

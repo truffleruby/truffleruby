@@ -1402,7 +1402,8 @@ public abstract class StringNodes {
     @ImportStatic(StringGuards.class)
     public abstract static class DumpNode extends CoreMethodArrayArgumentsNode {
 
-        private static final byte[] FORCE_ENCODING_CALL_BYTES = StringOperations.encodeAsciiBytes(".force_encoding(\"");
+        private static final byte[] FORCE_ENCODING_CALL_BYTES = StringOperations
+                .encodeAsciiBytes(".dup.force_encoding(\"");
 
         @TruffleBoundary
         @Specialization(guards = "isAsciiCompatible(libString.getEncoding(this, string))")

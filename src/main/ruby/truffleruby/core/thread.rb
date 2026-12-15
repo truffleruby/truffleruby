@@ -311,6 +311,7 @@ class ThreadGroup
 
   def enclose
     @enclosed = true
+    self
   end
 
   def enclosed?

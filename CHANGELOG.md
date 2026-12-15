@@ -20,6 +20,12 @@ Compatibility:
 * Fix `Encoding::Converter#putback` to convert the maximum with `#to_int` and accept `nil`, and `Encoding::Converter#replacement=` to convert the replacement with `#to_str` and return its argument (#4605, @taxor03).
 * Fix `StringIO#pos=`, `#lineno=` and the `whence` argument of `#seek` to convert their argument with `#to_int` (#4653, @taxor03).
 * Fix `Complex#fdiv`, `Complex#<=>` and `Integer#divmod` to coerce an argument that is not a `Numeric` with `#coerce` (#4652, @taxor03).
+* Fix `Module#extend_object` to return the object, `ThreadGroup#enclose` and `Enumerator::Chain#each` to return `self`, and `IO#pos=` to return the offset when called with `#send` (#4662, @taxor03).
+* Fix `Rational(a, b)` to return a `Rational` when `b` is a `Complex` with an exact zero imaginary part (#4662, @taxor03).
+* Fix `String#dump` to use `.dup.force_encoding` for a non-ASCII-compatible String, and `String#undump` to accept it (#4662, @taxor03).
+* Fix `Enumerable#cycle(n).size` to be 0 for a non-positive `n` when the size is infinite, and `Array#last` to raise `ArgumentError` for a negative count on an empty Array (#4662, @taxor03).
+* Fix `StringIO#readchar` and `#readbyte` to raise `IOError` on a stream not opened for reading at its end, and `StringIO#read` at the end to return an empty String in the external encoding (#4662, @taxor03).
+* Fix `$/` to keep a frozen String without instance variables instead of copying it (#4662, @taxor03).
 
 Performance:
 

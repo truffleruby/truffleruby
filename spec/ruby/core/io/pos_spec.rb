@@ -38,4 +38,16 @@ end
 
 describe "IO#pos=" do
   it_behaves_like :io_set_pos, :pos=
+
+  it "returns the given offset when called with #send" do
+    fname = tmp('test.txt')
+    File.write(fname, "123")
+    begin
+      File.open(fname) do |io|
+        io.send(:pos=, 2).should == 2
+      end
+    ensure
+      rm_r fname
+    end
+  end
 end

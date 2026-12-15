@@ -1633,6 +1633,7 @@ public final class StringSupport {
     //endregion
     //region undump helpers
 
+    private static final byte[] DUP_BYTES = StringOperations.encodeAsciiBytes(".dup");
     private static final byte[] FORCE_ENCODING_BYTES = StringOperations.encodeAsciiBytes(".force_encoding(\"");
     private static final byte[] HEXDIGIT = StringOperations.encodeAsciiBytes("0123456789abcdef0123456789ABCDEF");
     private static final String INVALID_FORMAT_MESSAGE = "invalid dumped string; not wrapped with '\"' nor '\"...\".force_encoding(\"...\")' form";
@@ -1692,6 +1693,12 @@ public final class StringSupport {
                     break;
                 } else {
                     int size;
+
+                    /* check separately for strings dumped by older versions */
+                    size = DUP_BYTES.length;
+                    if (end - start > size && ArrayUtils.regionEquals(bytes, start, DUP_BYTES, 0, size)) {
+                        start += size;
+                    }
 
                     if (utf8[0]) {
                         throw new RaiseException(

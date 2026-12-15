@@ -17,6 +17,15 @@ describe "StringIO#read when passed no arguments" do
     @io.read.should == "example"
     @io.read.should == ""
   end
+
+  it "returns an empty String in the external encoding if at EOF" do
+    io = StringIO.new("\xFF\xFEa\x00".b.freeze)
+    io.set_encoding_by_bom
+    io.read
+    str = io.read
+    str.should == ""
+    str.encoding.should == Encoding::UTF_16LE
+  end
 end
 
 describe "StringIO#read when passed nil" do
@@ -25,6 +34,15 @@ describe "StringIO#read when passed nil" do
   it "returns an empty string if at EOF" do
     @io.read(nil).should == "example"
     @io.read(nil).should == ""
+  end
+
+  it "returns the given buffer as an empty String in the external encoding if at EOF" do
+    io = StringIO.new("example")
+    io.read
+    buffer = "abc".encode(Encoding::UTF_16LE)
+    io.read(nil, buffer).should.equal?(buffer)
+    buffer.should == ""
+    buffer.encoding.should == Encoding::UTF_8
   end
 end
 

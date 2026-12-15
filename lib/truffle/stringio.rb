@@ -30,12 +30,15 @@ require 'truffle/cext'
 
 Truffle::CExt.rb_define_module_under(IO, 'generic_readable').module_eval do
   def readchar
-    raise EOFError, 'end of file reached' if eof?
-    getc
+    char = getc
+    raise EOFError, 'end of file reached' if Primitive.nil?(char)
+    char
   end
 
   def readbyte
-    readchar.getbyte(0)
+    byte = getbyte
+    raise EOFError, 'end of file reached' if Primitive.nil?(byte)
+    byte
   end
 
   def readline(sep = $/, limit = undefined, chomp: false)
@@ -509,8 +512,8 @@ class StringIO
         end
       else
         if eof?
-          buffer.clear if buffer
-          return ''.force_encoding(Encoding::ASCII_8BIT)
+          str = buffer ? buffer.clear : +''
+          return str.force_encoding(d.encoding)
         end
 
         str = string.byteslice(pos..-1)

@@ -93,6 +93,13 @@ describe "Enumerable#cycle" do
     it_should_behave_like :enumeratorized_with_cycle_size
   end
 
+  describe "Enumerable with an infinite size" do
+    it "returns an Enumerator of size 0 when the argument passed is 0 or less" do
+      (1..).cycle(0).size.should == 0
+      (1..).cycle(-1).size.should == 0
+    end
+  end
+
   describe "Enumerable with no size" do
     before :all do
       @object = EnumerableSpecs::Numerous.new(1, 2, 3, 4)

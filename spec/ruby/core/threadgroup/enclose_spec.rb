@@ -12,6 +12,11 @@ describe "ThreadGroup#enclose" do
     @thread.join
   end
 
+  it "returns self" do
+    thread_group = ThreadGroup.new
+    thread_group.enclose.should.equal?(thread_group)
+  end
+
   it "raises a ThreadError if attempting to move a Thread from an enclosed ThreadGroup" do
     thread_group = ThreadGroup.new
     default_group = @thread.group

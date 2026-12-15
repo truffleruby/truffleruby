@@ -12,4 +12,9 @@ describe "Enumerator::Chain#each" do
     end
     ScratchPad.recorded.should == [:a, 0, :b, 0, :c, 1, :d, 2]
   end
+
+  it "returns self when given a block" do
+    chain = Enumerator::Chain.new([1], [2])
+    chain.each { }.should.equal?(chain)
+  end
 end

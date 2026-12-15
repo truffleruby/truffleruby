@@ -92,6 +92,11 @@ describe "Kernel#Rational" do
         Rational(1, Complex(2, 0)).should == Rational(1, 2)
       end
 
+      it "returns a Rational if the imaginary part is an exact 0" do
+        Rational(1, Complex(2, 0)).should.instance_of?(Rational)
+        Rational(1, Complex(2, 0r)).should.instance_of?(Rational)
+      end
+
       it "divides a numerator by the Complex denominator if the imaginary part is not 0" do
         Rational(1, Complex(2, 1)).should == Complex(2/5r, -1/5r)
       end

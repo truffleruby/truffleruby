@@ -721,18 +721,14 @@ class Array
   end
 
   def last(n = undefined)
-    if Primitive.undefined?(n)
-      return at(-1)
-    elsif size < 1
-      return []
-    end
+    return at(-1) if Primitive.undefined?(n)
 
     n = Primitive.rb_num2int n
-    return [] if n == 0
-
-    raise ArgumentError, 'count must be positive' if n < 0
+    raise ArgumentError, 'negative array size' if n < 0
 
     n = size if n > size
+    return [] if n == 0
+
     Array.new self[-n..-1]
   end
 

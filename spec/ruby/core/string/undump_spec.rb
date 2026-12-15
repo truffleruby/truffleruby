@@ -387,6 +387,7 @@ describe "String#undump" do
     s.dump.undump.should == s
 
     '"\\bv".force_encoding("UTF-16BE")'.undump.should == "\u0876".encode('utf-16be')
+    '"\\bv".dup.force_encoding("UTF-16BE")'.undump.should == "\u0876".encode('utf-16be')
   end
 
   it "returns a String in the same encoding as self" do
