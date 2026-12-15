@@ -2553,17 +2553,16 @@ module Commands
     if ENV['GITHUB_ACTIONS'] and darwin? and aarch64?
       # There is only 7GB of RAM on darwin-arm64 on GitHub Actions:
       # https://docs.github.com/en/actions/reference/runners/github-hosted-runners
-      # The Native Image builder needs more than that, so macOS keeps most of its heap in the memory compressor,
-      # which is what makes these builds slow. We tried various combinations of heap limit, number of threads and GC
-      # in https://github.com/truffleruby/truffleruby/pull/4629 (and before that in https://github.com/truffleruby/truffleruby/pull/4067):
-      # * Capping the young generation with MaxNewSize=1g is the fastest (median ~55min vs ~1h08min without the cap
-      #   and ~1h29min for MaxRAMPercentage=100 without the cap), most likely because the builder then reuses a
-      #   small set of pages instead of cycling through memory which macOS has already compressed.
-      # * With the cap, MaxRAMPercentage=80 and 75 are equally fast and neither swaps, and 80 leaves more room
-      #   in the old generation. Without the cap, 75 is the fastest, 85 and above swap, and at 70 the heap is too
-      #   small and GC takes ~50% of the time.
-      # * More threads do not help, the build is limited by memory and not by CPU.
-      builder_args = %w[-J-XX:MaxRAMPercentage=80 -J-XX:MaxNewSize=1g --parallelism=1]
+      # We tried various combinations of CPUs and Xmx in https://github.com/truffleruby/truffleruby/pull/4067,
+      # and the most consistent is Xmx7g 1CPU (median time ~1h31min),
+      # and is also the second fastest after Xmx8g 1CPU (median time ~1h26min).
+      # "default" means not passing the option, i.e. using the Native Image default
+      parallelism = ENV.fetch('JT_NATIVE_IMAGE_PARALLELISM', '1')
+      max_ram_percentage = ENV.fetch('JT_NATIVE_IMAGE_MAX_RAM_PERCENTAGE', '100')
+      builder_args = []
+      builder_args << "-J-XX:MaxRAMPercentage=#{max_ram_percentage}" unless max_ram_percentage == 'default'
+      builder_args << "--parallelism=#{parallelism}" unless parallelism == 'default'
+      builder_args.concat ENV.fetch('JT_NATIVE_IMAGE_JAVA_ARGS', '').split.map { |arg| "-J#{arg}" }
       options = [*builder_args.map { |arg| "--extra-image-builder-argument=rubyvm:#{arg}" }, *options]
     end
 
