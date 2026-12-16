@@ -177,6 +177,23 @@ module Truffle
       end
     end
 
+    # MRI: rb_range_values
+    # Returns the Range itself, a new Range for a range-like object (one that responds to
+    # #begin, #end and #exclude_end?), or nil.
+    def self.range_values(object)
+      return object if Primitive.is_a?(object, Range)
+      return nil if Primitive.is_a?(object, Integer) || Primitive.is_a?(object, Enumerator::ArithmeticSequence)
+
+      first = Truffle::Type.check_funcall(object, :begin)
+      return nil if Primitive.undefined?(first)
+      last = Truffle::Type.check_funcall(object, :end)
+      return nil if Primitive.undefined?(last)
+      exclude_end = Truffle::Type.check_funcall(object, :exclude_end?)
+      return nil if Primitive.undefined?(exclude_end)
+
+      Primitive.range_initialize(Range.allocate, first, last, Primitive.as_boolean(exclude_end))
+    end
+
     # MRI: r_less
     def self.r_less(a, b)
       cmp = (a <=> b)

@@ -48,8 +48,8 @@ class String
     return str unless Primitive.undefined?(str)
 
     # Convert to (int index, int length) form.
-    if Primitive.is_a?(index_or_range, Range) && Primitive.undefined?(length)
-      index, length = Primitive.range_normalized_start_length(index_or_range, bytesize)
+    if Primitive.undefined?(length) && (range = Truffle::RangeOperations.range_values(index_or_range))
+      index, length = Primitive.range_normalized_start_length(range, bytesize)
       return if index < 0 or index > bytesize
       return byteslice 0, 0 if length < 0
     else
@@ -72,7 +72,8 @@ class String
   end
 
   def bytesplice(index_or_range, *args)
-    is_range = Primitive.is_a?(index_or_range, Range)
+    range = Truffle::RangeOperations.range_values(index_or_range)
+    is_range = !Primitive.nil?(range)
 
     length = undefined
     str_index_or_range = undefined
@@ -95,7 +96,7 @@ class String
     if Primitive.undefined?(length)
       raise TypeError, "wrong argument type #{Primitive.class(index_or_range)} (expected Range)" unless is_range
 
-      start, len = Primitive.range_normalized_start_length(index_or_range, bytesize)
+      start, len = Primitive.range_normalized_start_length(range, bytesize)
       len = Primitive.max(0, len)
     else
       start = Primitive.convert_with_to_int(index_or_range)
@@ -107,11 +108,12 @@ class String
 
     if !Primitive.undefined?(str_index_or_range)
       if Primitive.undefined?(str_length)
-        if !Primitive.is_a?(str_index_or_range, Range)
+        str_range = Truffle::RangeOperations.range_values(str_index_or_range)
+        if Primitive.nil?(str_range)
           raise TypeError, "wrong argument type #{Primitive.class(str_index_or_range)} (expected Range)"
         end
 
-        str_start, str_len = Primitive.range_normalized_start_length(str_index_or_range, str.bytesize)
+        str_start, str_len = Primitive.range_normalized_start_length(str_range, str.bytesize)
         str_len = Primitive.max(0, str_len)
         str_arg_is_range = true
       else
@@ -920,6 +922,10 @@ class String
     when Regexp
       Truffle::StringOperations.assign_regexp(self, index, count, replacement)
     else
+      if !count && (range = Truffle::RangeOperations.range_values(index))
+        return Truffle::StringOperations.assign_range(self, range, replacement)
+      end
+
       index = Primitive.convert_with_to_int index
 
       if count

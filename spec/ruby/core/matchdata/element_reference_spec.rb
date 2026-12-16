@@ -135,3 +135,13 @@ describe "MatchData#[Symbol]" do
     md[:t].encoding.should == Encoding::EUC_JP
   end
 end
+
+describe "MatchData#[] with an object that is not a Range" do
+  it "uses the #begin, #end and #exclude_end? of the object, like a Range" do
+    range = mock("range-like")
+    range.should_receive(:begin).and_return(1)
+    range.should_receive(:end).and_return(2)
+    range.should_receive(:exclude_end?).and_return(false)
+    /(a)(b)(c)/.match("abc")[range].should == ["a", "b"]
+  end
+end
