@@ -69,6 +69,10 @@ class MSpecScript
     "spec/ruby/optional/thread_safety",
   ]
 
+  set :ractor, [
+    "spec/ruby/optional/ractor",
+  ]
+
   set :truffle, [
     "spec/truffle",
     # Tested separately
@@ -123,8 +127,13 @@ class MSpecScript
     end
   end
 
-  # All specs except C API specs and instrumentation specs
-  set :files, get(:command_line) + get(:language) + get(:core) + get(:library) + get(:truffle) + get(:security) + get(:thread_safety)
+  if defined?(::TruffleRuby)
+    # All specs except C API specs and instrumentation specs
+    set :files, get(:command_line) + get(:language) + get(:core) + get(:library) + get(:truffle) + get(:security) + get(:thread_safety) + get(:ractor)
+  else
+    # On CRuby, all ruby/spec specs except :ractor specs, which need to run in a separate process there
+    set :files, ["spec/ruby", *get(:ractor).map { "^#{_1}" }]
+  end
 
   # All C API specs
   set :cext, get(:capi) + get(:truffle_capi)
