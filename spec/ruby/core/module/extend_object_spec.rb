@@ -28,6 +28,11 @@ describe "Module#extend_object" do
     obj.extend ModuleSpecs::ExtendObject
   end
 
+  it "returns the given object" do
+    obj = mock("extended return")
+    ModuleSpecs::ExtendObject.send(:extend_object, obj).should.equal?(obj)
+  end
+
   it "extends the given object with its constants and methods by default" do
     obj = mock("extended direct")
     ModuleSpecs::ExtendObject.send :extend_object, obj

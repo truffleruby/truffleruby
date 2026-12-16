@@ -26,4 +26,14 @@ describe :stringio_readchar_not_readable, shared: true do
     io.close_read
     -> { io.send(@method) }.should.raise(IOError)
   end
+
+  it "raises an IOError rather than an EOFError at the end" do
+    io = StringIO.new(+"", "w")
+    -> { io.send(@method) }.should.raise(IOError, "not opened for reading")
+
+    io = StringIO.new("a b c d e")
+    io.read
+    io.close_read
+    -> { io.send(@method) }.should.raise(IOError, "not opened for reading")
+  end
 end

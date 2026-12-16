@@ -904,6 +904,7 @@ class Enumerator::Chain < Enumerator
         yield(*args)
       end
     end
+    self
   end
 
   def size

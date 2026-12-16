@@ -1448,7 +1448,7 @@ public abstract class ModuleNodes {
     public abstract static class ExtendObjectNode extends CoreMethodArrayArgumentsNode {
 
         @Specialization
-        RubyModule extendObject(RubyModule module, Object object,
+        Object extendObject(RubyModule module, Object object,
                 @Cached SingletonClassNode singletonClassNode,
                 @Cached InlinedBranchProfile errorProfile) {
             if (module instanceof RubyClass) {
@@ -1459,7 +1459,7 @@ public abstract class ModuleNodes {
             }
 
             singletonClassNode.execute(object).fields.include(getContext(), this, module);
-            return module;
+            return object;
         }
 
     }

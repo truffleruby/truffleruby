@@ -720,6 +720,12 @@ describe "Predefined global $/" do
       $/ = str
       $/.should.equal?(str)
     end
+
+    it "assigns the given String if it's frozen, has no instance variables and is not a literal" do
+      str = String.new("abc").freeze
+      $/ = str
+      $/.should.equal?(str)
+    end
   end
 
   it "can be assigned nil" do

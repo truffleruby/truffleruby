@@ -31,6 +31,10 @@ describe "Array#last" do
     -> { [1, 2].last(-1) }.should.raise(ArgumentError)
   end
 
+  it "raises an ArgumentError when count is negative and self is empty" do
+    -> { [].last(-1) }.should.raise(ArgumentError, "negative array size")
+  end
+
   it "returns the entire array when count > length" do
     [1, 2, 3, 4, 5, 9].last(10).should == [1, 2, 3, 4, 5, 9]
   end

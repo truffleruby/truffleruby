@@ -84,7 +84,10 @@ module Truffle
           raise TypeError, "value of #{name} must be String"
         end
         warn "non-nil '#{name}' is deprecated", uplevel: 1, category: :deprecated if !Primitive.nil?(v)
-        Primitive.global_variable_set :$/, v ? -v.to_s : v
+        if v && !(Primitive.class(v) == String && Primitive.frozen?(v) && !Primitive.any_instance_variable?(v))
+          v = -v.to_s
+        end
+        Primitive.global_variable_set :$/, v
       })
 
     Primitive.global_variable_set :$/, "\n".freeze

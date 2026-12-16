@@ -1650,7 +1650,9 @@ class IO
   #  f.pos = 17
   #  f.gets   #=> "This is line two\n"
   def pos=(offset)
-    seek Primitive.rb_num2long(offset), SEEK_SET
+    offset = Primitive.rb_num2long(offset)
+    seek offset, SEEK_SET
+    offset
   end
 
   def pread(length, offset, buffer = nil)

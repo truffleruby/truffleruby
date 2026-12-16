@@ -39,7 +39,7 @@ module Truffle
       return enum_size if Primitive.nil?(enum_size) || enum_size == 0
 
       if many
-        many = 0 if many < 0
+        return 0 if many <= 0
         enum_size * many
       else
         Float::INFINITY
