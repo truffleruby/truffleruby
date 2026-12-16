@@ -20,6 +20,7 @@ Compatibility:
 * Fix `Encoding::Converter#putback` to convert the maximum with `#to_int` and accept `nil`, and `Encoding::Converter#replacement=` to convert the replacement with `#to_str` and return its argument (#4605, @taxor03).
 * Fix `StringIO#pos=`, `#lineno=` and the `whence` argument of `#seek` to convert their argument with `#to_int` (#4653, @taxor03).
 * Fix `Complex#fdiv`, `Complex#<=>` and `Integer#divmod` to coerce an argument that is not a `Numeric` with `#coerce` (#4652, @taxor03).
+* Update to JCodings 1.0.67 (@eregon).
 
 Performance:
 

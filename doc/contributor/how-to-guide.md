@@ -1191,7 +1191,7 @@ So basically updating  Unicode version is just as upgrade of this library
 Steps to take:
 
 - choose a proper jcodings version (probably the latest one)
-  - Unicode version is hardcoded [here](https://github.com/jruby/jcodings/blob/jcodings-1.0.58/src/org/jcodings/Config.java)
+  - Unicode version is hardcoded [here](https://github.com/jruby/jcodings/blob/jcodings-1.0.67/src/org/jcodings/Config.java)
 - upgrade the library ([example PR](https://github.com/truffleruby/truffleruby/pull/2930))
 - Ruby constants `UNICODE_VERSION` and `UNICODE_EMOJI_VERSION` should have a proper value now
 

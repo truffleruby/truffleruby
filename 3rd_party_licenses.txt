@@ -1284,7 +1284,7 @@ spec/ruby:
 
 ================================================================================
 
-JCodings 1.0.55
+JCodings 1.0.67
 
 /*
 * Permission is hereby granted, free of charge, to any person obtaining a copy
