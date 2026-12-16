@@ -62,11 +62,14 @@ ruby -v
 Here are the instructions for manually installing the latest dev build:
 
 ```bash
-curl -L https://github.com/ruby/truffleruby-dev-builder/releases/latest/download/truffleruby-head-ubuntu-18.04.tar.gz | tar xz
+curl -L https://github.com/ruby/truffleruby-dev-builder/releases/latest/download/truffleruby-head-linux-x64.tar.gz | tar xz
 export PATH="$PWD/truffleruby-head/bin:$PATH"
 $PWD/truffleruby-head/lib/truffle/post_install_hook.sh
 ruby -v
 ```
+
+For other platforms, replace `linux-x64` with `linux-arm64` or `darwin-arm64`.
+The [latest dev builds release](https://github.com/ruby/truffleruby-dev-builder/releases/latest) lists all the available builds.
 
 ## RubyGems Configuration
 
