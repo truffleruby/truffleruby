@@ -6,6 +6,7 @@ New features:
 Bug fixes:
 
 * Fix `misaligned byte index` internal errors for `String#byteslice`, `MatchData#[]`, `StringIO#gets` and `StringScanner#scan` on UTF-16 and UTF-32 strings (#4474, @eregon).
+* Fix internal error for `String#[]` with a character index after an incomplete multi-byte character at the end of the string (@eregon).
 
 Compatibility:
 

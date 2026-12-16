@@ -21,7 +21,7 @@ suite = {
             {
                 "name": "regex",
                 "subdir": True,
-                "version": "b40be34d2ae47157c0ab6a2d6c97dd7f9ebd383d",
+                "version": "d7438c4b6d5fbbe19d08256e93a163dc6ca1bf89",
                 "urls": [
                     {"url": "https://github.com/truffleruby/graal.git", "kind": "git"},
                     {"url": "https://curio.ssw.jku.at/nexus/content/repositories/snapshots", "kind": "binary"},
