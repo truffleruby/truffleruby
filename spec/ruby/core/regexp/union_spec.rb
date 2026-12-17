@@ -166,6 +166,18 @@ describe "Regexp.union" do
     Regexp.union(obj).should == /foo/
   end
 
+  it "uses to_regexp to convert arguments when given several patterns" do
+    obj = mock('pattern')
+    obj.should_receive(:to_regexp).and_return(/foo/)
+    Regexp.union(obj, "bar").should == /(?-mix:foo)|bar/
+  end
+
+  it "uses to_ary to convert a single argument to an Array of patterns" do
+    obj = mock('patterns')
+    obj.should_receive(:to_ary).and_return(["skiing", /sledding/])
+    Regexp.union(obj).should == /skiing|(?-mix:sledding)/
+  end
+
   it "accepts a Symbol as argument" do
     Regexp.union(:foo).should == /foo/
   end

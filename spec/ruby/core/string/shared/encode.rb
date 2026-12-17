@@ -211,6 +211,13 @@ describe :string_encode, shared: true do
   end
 
   describe "given the fallback option" do
+    it "calls #to_hash to convert the option to a Hash" do
+      fallback = mock("fallback")
+      fallback.should_receive(:to_hash).and_return({ "\ufffd" => "bar" })
+      encoded = "B\ufffd".encode(Encoding::US_ASCII, fallback: fallback)
+      encoded.should == "Bbar"
+    end
+
     context "given a hash" do
       it "looks up the replacement value from the hash" do
         encoded = "B\ufffd".encode(Encoding::US_ASCII, fallback: { "\ufffd" => "bar" })

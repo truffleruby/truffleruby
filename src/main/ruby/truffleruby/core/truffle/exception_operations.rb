@@ -353,8 +353,11 @@ module Truffle
     # A message might be computed (and assigned) lazily in some cases (e.g. for NoMethodError).
     def self.compute_message(exception)
       message = Primitive.exception_message(exception)
-      # mimic CRuby behaviour and explicitly convert a user provided message to String
-      return message.to_s unless Primitive.nil?(message)
+      # mimic CRuby behaviour and explicitly convert a user provided message to String, like rb_String()
+      unless Primitive.nil?(message)
+        str = Truffle::Type.rb_check_convert_type(message, String, :to_str)
+        return Primitive.nil?(str) ? Primitive.convert_type(message, String, :to_s) : str
+      end
 
       formatter = Primitive.exception_formatter(exception)
       return nil if Primitive.nil?(formatter)

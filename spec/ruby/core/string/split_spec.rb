@@ -170,6 +170,13 @@ describe "String#split with String" do
     "hello::world".split(obj).should == ["hello", "world"]
   end
 
+  it "splits on whitespace if the pattern converted via to_str is a single space" do
+    obj = mock(' ')
+    obj.should_receive(:to_str).and_return(" ")
+
+    " now's  the time ".split(obj).should == ["now's", "the", "time"]
+  end
+
   it "tries converting limit to an integer via to_int" do
     obj = mock('2')
     obj.should_receive(:to_int).and_return(2)

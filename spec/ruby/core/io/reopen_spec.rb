@@ -30,6 +30,15 @@ describe "IO#reopen" do
     @io.reopen(obj).should.instance_of?(File)
   end
 
+  it "uses the mode of the IO returned by #to_io" do
+    obj = mock("io")
+    obj.should_receive(:to_io).and_return(@other_io)
+    @io.reopen(obj)
+    @io.write("reopened")
+    @io.flush
+    File.read(@other_name).should == "reopened"
+  end
+
   it "raises an IOError if the object returned by #to_io is closed" do
     obj = mock("io")
     obj.should_receive(:to_io).and_return(IOSpecs.closed_io)

@@ -142,6 +142,10 @@ class Module
   end
 
   def const_get(name, inherit = true)
+    unless Primitive.is_a?(name, Symbol) || Primitive.is_a?(name, String)
+      converted = Truffle::Type.rb_check_convert_type(name, String, :to_str)
+      name = converted unless Primitive.nil?(converted)
+    end
     inherit = Primitive.as_boolean(inherit)
     value = Primitive.module_const_get self, name, inherit, true, true
     unless Primitive.undefined?(value)

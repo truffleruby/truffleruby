@@ -533,7 +533,7 @@ class IO
       open_args = [mode]
       open_kw = { encoding: (external || 'ASCII-8BIT'), perm: perm }
     else
-      open_args = options[:open_args]
+      open_args = Primitive.convert_type(options[:open_args], Array, :to_ary)
       open_kw = Primitive.is_a?(open_args.last, Hash) ? open_args.pop : {}
     end
 
@@ -2025,7 +2025,7 @@ class IO
 
         # We need to use that mode of other here like MRI, and not fcntl(), because fcntl(fd, F_GETFL)
         # gives O_RDWR for the 3 standard IOs, even though they are not bidirectional.
-        @mode = other.instance_variable_get :@mode
+        @mode = io.instance_variable_get :@mode
         @ibuffer = (@mode & FMODE_READABLE != 0) ? IO::InternalBuffer.new : nil
 
 

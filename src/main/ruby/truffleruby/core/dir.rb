@@ -275,9 +275,8 @@ class Dir
     end
 
     def glob(pattern, flags_positional = 0, flags: flags_positional, base: nil, sort: true, &block)
-      if Primitive.is_a?(pattern, Array)
-        patterns = pattern
-      else
+      patterns = Truffle::Type.rb_check_convert_type(pattern, Array, :to_ary)
+      if Primitive.nil?(patterns)
         pattern = Truffle::Type.coerce_to_path_keep_encoding(pattern, false)
 
         return [] if pattern.empty?

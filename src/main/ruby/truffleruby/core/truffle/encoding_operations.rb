@@ -69,6 +69,10 @@ module Truffle
       dest = +''
       src = string.dup
       fallback = options[:fallback]
+      unless Primitive.nil?(fallback)
+        hash = Truffle::Type.rb_check_convert_type(fallback, Hash, :to_hash)
+        fallback = hash unless Primitive.nil?(hash)
+      end
       status = ec.primitive_convert src, dest, nil, nil
       while status != :finished
         raise ec.last_error unless fallback && status == :undefined_conversion

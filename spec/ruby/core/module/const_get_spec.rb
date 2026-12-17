@@ -39,6 +39,12 @@ describe "Module#const_get" do
     ConstantSpecs.const_get(name).should == ConstantSpecs::ClassA
   end
 
+  it "calls #to_str to convert a scoped name to a String" do
+    name = mock("ConstantSpecs::ClassA")
+    name.should_receive(:to_str).and_return("ConstantSpecs::ClassA")
+    Object.const_get(name).should == ConstantSpecs::ClassA
+  end
+
   it "raises a TypeError if conversion to a String by calling #to_str fails" do
     name = mock('123')
     -> { ConstantSpecs.const_get(name) }.should.raise(TypeError)

@@ -16,6 +16,13 @@ describe "Exception#to_s" do
     message.should_receive(:to_s).and_return("message")
     ExceptionSpecs::Exceptional.new(message).to_s.should == "message"
   end
+
+  it "calls #to_str on the message if it responds to it" do
+    message = mock("message")
+    message.should_receive(:to_str).and_return("message")
+    message.should_not_receive(:to_s)
+    ExceptionSpecs::Exceptional.new(message).to_s.should == "message"
+  end
 end
 
 describe "NameError#to_s" do

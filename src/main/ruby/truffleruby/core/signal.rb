@@ -95,7 +95,11 @@ module Signal
     end
 
     handler ||= block
-    handler = handler.to_s if Primitive.is_a?(handler, Symbol)
+    unless Primitive.nil?(handler)
+      command = Truffle::Type.rb_check_convert_type(handler, String, :to_str)
+      command = handler.to_s if Primitive.nil?(command) && Primitive.is_a?(handler, Symbol)
+      handler = command unless Primitive.nil?(command)
+    end
 
     case handler
     when 'DEFAULT', 'SIG_DFL'
