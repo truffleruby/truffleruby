@@ -30,6 +30,7 @@ jobs:
       uses: actions/checkout@v7
       with:
         fetch-depth: 0 # Necessary for jt check_abi
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
     - name: Setup jt
@@ -66,6 +67,7 @@ jobs:
       uses: actions/checkout@v7
       with:
         path: build
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
       with:
@@ -103,6 +105,7 @@ jobs:
       uses: actions/checkout@v7
       with:
         path: build
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
       with:
@@ -137,6 +140,8 @@ jobs:
     steps:
     - name: Clone TruffleRuby
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
     - name: Setup jt
@@ -157,6 +162,7 @@ jobs:
       uses: actions/checkout@v7
       with:
         path: build
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
       with:
@@ -198,6 +204,8 @@ jobs:
     steps:
     - name: Clone TruffleRuby
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
     - name: Setup jt
@@ -218,6 +226,8 @@ jobs:
     steps:
     - name: Clone TruffleRuby
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
     - name: Setup jt
@@ -242,6 +252,8 @@ jobs:
     steps:
     - name: Clone TruffleRuby
       uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
     - name: Setup jt
@@ -264,6 +276,8 @@ jobs:
       CHECK_LEAKS: 'true'
     steps:
     - uses: actions/checkout@v7
+      with:
+        persist-credentials: false
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
 

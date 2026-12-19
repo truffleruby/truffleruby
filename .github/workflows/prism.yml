@@ -19,6 +19,7 @@ jobs:
       with:
         repository: ruby/prism
         path: prism
+        persist-credentials: false
     - name: Setup system Ruby
       uses: ruby/setup-ruby@v1
       with:
@@ -33,6 +34,7 @@ jobs:
       uses: actions/checkout@v7
       with:
         path: truffleruby-ws/truffleruby
+        persist-credentials: false
     - name: Setup jt
       run: echo "$PWD/truffleruby-ws/truffleruby/bin" >> $GITHUB_PATH
 
