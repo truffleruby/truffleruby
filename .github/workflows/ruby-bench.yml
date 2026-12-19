@@ -13,13 +13,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Clone ruby-bench
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         repository: ruby/ruby-bench
         persist-credentials: false
 
     - name: Setup TruffleRuby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
       with:
         ruby-version: truffleruby-head
 

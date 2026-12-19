@@ -15,13 +15,13 @@ jobs:
       BUNDLE_WITHOUT: "memcheck:types"
     steps:
     - name: Clone Prism
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         repository: ruby/prism
         path: prism
         persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
       with:
         ruby-version: ruby
         bundler-cache: true
@@ -31,7 +31,7 @@ jobs:
     # has the correct relative path to the cloned prism repo.
     - run: mkdir truffleruby-ws
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         path: truffleruby-ws/truffleruby
         persist-credentials: false
@@ -39,7 +39,7 @@ jobs:
       run: echo "$PWD/truffleruby-ws/truffleruby/bin" >> $GITHUB_PATH
 
     - name: Restore ~/.mx/cache
-      uses: actions/cache@v6
+      uses: actions/cache@v6.1.0
       with:
         path: ~/.mx/cache
         key: mx-cache-prism-${{ runner.os }}-${{ hashFiles('truffleruby-ws/truffleruby/common.json') }}
