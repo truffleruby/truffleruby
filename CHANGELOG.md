@@ -9,6 +9,7 @@ Bug fixes:
 
 Compatibility:
 
+* Match CRuby's `Symbol#inspect` formatting for printable non-ASCII identifiers, including emoji (#3999, @Tips4tripsapp).
 * Fix `Time.utc`, `Time.local`, `Time#round`, `#floor`, `#ceil` and `#iso8601` to convert their Integer arguments with `#to_int` (#4607, @taxor03).
 * Fix `String#getbyte`, `Integer#to_s`, `Random#bytes` and `Random.bytes` to convert their Integer argument with `#to_int` instead of raising an internal `TypeError` (#4605, @taxor03).
 * Fix `Array.new` and `Array#initialize` with a block to convert the size with `#to_int` and an Array-like argument with `#to_ary` (#4605, @taxor03).

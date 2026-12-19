@@ -85,6 +85,17 @@ describe "Hash#inspect" do
   end
 
   ruby_version_is "3.4" do
+    it "uses unquoted emoji in symbol keys when the encoding matches" do
+      external, internal = Encoding.default_external, Encoding.default_internal
+      Encoding.default_external = Encoding::UTF_8
+      Encoding.default_internal = nil
+
+      { :"a🌊" => 1, :"@🌊" => 2, :"a\u2028" => 3 }.inspect.should == '{a🌊: 1, "@🌊": 2, "a\u2028": 3}'
+    ensure
+      Encoding.default_external = external
+      Encoding.default_internal = internal
+    end
+
     it "adds quotes to symbol keys that are not valid symbol literals" do
       { "needs-quotes": 1 }.inspect.should == '{"needs-quotes": 1}'
     end
