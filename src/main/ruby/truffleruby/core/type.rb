@@ -584,14 +584,17 @@ module Truffle
     end
 
     def self.rb_str_symname_p?(string)
-      if !string.ascii_only? && (Encoding.default_internal || Encoding.default_external) != string.encoding
-        return false
+      unless string.ascii_only?
+        encoding = string.encoding
+        return false unless encoding.ascii_compatible? && string.valid_encoding?
+        return false if (Encoding.default_internal || Encoding.default_external) != encoding
+        string.each_codepoint { |codepoint| return false unless Primitive.character_printable?(codepoint, encoding) }
       end
 
       case string
-      when /\A(\$|@@?)[\p{L}_][\p{L}_\d]*\z/i,                   # Variable names
-           /\A[\p{L}_][\p{L}_\d]*[=?!]?\z/i,                     # Method names
-           /\A\$(-[\p{L}_\d]|[+~:?<_\/'"$.,`!;\\=*>&@]|\d+)\z/i, # Special global variables
+      when /\A(\$|@@?)(?:[a-zA-Z_]|[^\x00-\x7f])(?:[a-zA-Z_\d]|[^\x00-\x7f])*\z/, # Variable names
+           /\A(?:[a-zA-Z_]|[^\x00-\x7f])(?:[a-zA-Z_\d]|[^\x00-\x7f])*[=?!]?\z/, # Method names
+           /\A\$(-(?:[a-zA-Z_\d]|[^\x00-\x7f])|[+~:?<_\/'"$.,`!;\\=*>&@]|\d+)\z/, # Special global variables
            /\A([|^&\/%~`!]|!=|!~|<<|>>|<=>|===?|=~|[<>]=?|[+-]@?|\*\*?|\[\]=?)\z/ # Operators
         true
       else
