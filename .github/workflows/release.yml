@@ -8,12 +8,14 @@ on:
   schedule:
     - cron: "0 5 * * *" # At 05:00. # https://crontab.guru/#0_5_*_*_*
 permissions:
-  contents: write # for creating release
+  contents: read
 
 jobs:
   create_draft_release:
     name: "Create draft release if version is set"
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # for creating the draft release
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -32,6 +34,8 @@ jobs:
   build_linux:
     name: Build linux-${{ matrix.arch }} with old glibc
     needs: [create_draft_release]
+    permissions:
+      contents: write # for uploading assets to the draft release
     strategy:
       fail-fast: false
       matrix:
@@ -39,15 +43,17 @@ jobs:
     runs-on: ${{ matrix.arch == 'amd64' && 'ubuntu-22.04' || 'ubuntu-22.04-arm' }}
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
 
     - run: jt build_release_archives_with_old_glibc
 
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: truffleruby-release-archives-linux-${{ matrix.arch }}
         path: ${{ github.workspace }}/release/*.tar.gz
@@ -61,6 +67,8 @@ jobs:
   build_darwin:
     name: Build darwin-${{ matrix.arch }}
     needs: [create_draft_release]
+    permissions:
+      contents: write # for uploading assets to the draft release
     strategy:
       fail-fast: false
       matrix:
@@ -68,9 +76,11 @@ jobs:
     runs-on: 'macos-15'
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
     - uses: ./.github/actions/setup-jvmci-graal
@@ -81,7 +91,7 @@ jobs:
 
     - run: jt build_release_archives
 
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: truffleruby-release-archives-darwin-${{ matrix.arch }}
         path: ${{ github.workspace }}/release/*.tar.gz
@@ -103,13 +113,15 @@ jobs:
     runs-on: ${{ matrix.arch == 'amd64' && 'ubuntu-22.04' || 'ubuntu-22.04-arm' }}
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
 
-    - uses: actions/download-artifact@v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: truffleruby-release-archives-linux-${{ matrix.arch }}
         path: release
@@ -123,27 +135,29 @@ jobs:
     runs-on: ubuntu-22.04-arm
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
     - uses: ./.github/actions/setup-jvmci-graal
 
     - run: mkdir -p release
-    - uses: actions/download-artifact@v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: truffleruby-release-archives-linux-amd64
         path: release
     # No truffleruby-release-archives-linux-aarch64 since it will be rebuilt anyway
-    - uses: actions/download-artifact@v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: truffleruby-release-archives-darwin-aarch64
         path: release
 
     - run: jt build_maven_bundle_with_old_glibc
 
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: maven-bundle
         path: ${{ github.workspace }}/release/maven-bundle.tar.gz

@@ -27,11 +27,12 @@ jobs:
     timeout-minutes: 30
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         fetch-depth: 0 # Necessary for jt check_abi
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
 
@@ -63,11 +64,12 @@ jobs:
         working-directory: build
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         path: build
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
       with:
         working-directory: build
     - name: Setup jt
@@ -83,7 +85,7 @@ jobs:
         mv "$(jt -u jvm ruby-home)" "${{ github.workspace }}/truffleruby-jvm"
         cd ${{ github.workspace }}
         tar cf ${{ github.workspace }}/truffleruby-jvm.tar truffleruby-jvm
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: truffleruby-jvm
         path: ${{ github.workspace }}/truffleruby-jvm.tar
@@ -100,11 +102,12 @@ jobs:
         working-directory: build
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         path: build
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
       with:
         working-directory: build
     - name: Setup jt
@@ -120,7 +123,7 @@ jobs:
         mv "$(jt -u native ruby-home)" "${{ github.workspace }}/truffleruby-native"
         cd ${{ github.workspace }}
         tar cf ${{ github.workspace }}/truffleruby-native.tar truffleruby-native
-    - uses: actions/upload-artifact@v7
+    - uses: actions/upload-artifact@v7.0.2
       with:
         name: truffleruby-native
         path: ${{ github.workspace }}/truffleruby-native.tar
@@ -136,9 +139,11 @@ jobs:
         os: [ubuntu-22.04, ubuntu-22.04-arm, macos-15]
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
     - uses: ./.github/actions/setup-jvmci-graal
@@ -154,11 +159,12 @@ jobs:
         working-directory: build
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
       with:
         path: build
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
       with:
         working-directory: build
     - name: Setup jt
@@ -197,13 +203,15 @@ jobs:
         - gems ecosystem # ~2min ~6min
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "SYSTEM_RUBY=$(which ruby)" >> $GITHUB_ENV && echo "$PWD/bin" >> $GITHUB_PATH
 
-    - uses: actions/download-artifact@v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: truffleruby-jvm
     - uses: ./.github/actions/setup-truffleruby
@@ -217,13 +225,15 @@ jobs:
     timeout-minutes: 30
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "SYSTEM_RUBY=$(which ruby)" >> $GITHUB_ENV && echo "$PWD/bin" >> $GITHUB_PATH
 
-    - uses: actions/download-artifact@v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: truffleruby-native
     - uses: ./.github/actions/setup-truffleruby
@@ -241,13 +251,15 @@ jobs:
     runs-on: ubuntu-22.04-arm
     steps:
     - name: Clone TruffleRuby
-      uses: actions/checkout@v7
+      uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup system Ruby
-      uses: ruby/setup-ruby@v1
+      uses: ruby/setup-ruby@v1.349.0
     - name: Setup jt
       run: echo "SYSTEM_RUBY=$(which ruby)" >> $GITHUB_ENV && echo "$PWD/bin" >> $GITHUB_PATH
 
-    - uses: actions/download-artifact@v8
+    - uses: actions/download-artifact@v8.0.2
       with:
         name: truffleruby-native
     - uses: ./.github/actions/setup-truffleruby
@@ -263,23 +275,25 @@ jobs:
     env:
       CHECK_LEAKS: 'true'
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@v7.0.1
+      with:
+        persist-credentials: false
     - name: Setup jt
       run: echo "$PWD/bin" >> $GITHUB_PATH
 
-    - uses: ruby/setup-ruby@v1
+    - uses: ruby/setup-ruby@v1.349.0
       with:
         ruby-version: 3.3
         bundler: none
     - run: jt -u ruby mspec -j --timeout 30 spec/ruby
 
-    - uses: ruby/setup-ruby@v1
+    - uses: ruby/setup-ruby@v1.349.0
       with:
         ruby-version: 3.4
         bundler: none
     - run: jt -u ruby mspec -j --timeout 30 spec/ruby
 
-    - uses: ruby/setup-ruby@v1
+    - uses: ruby/setup-ruby@v1.349.0
       with:
         ruby-version: '4.0'
         bundler: none
